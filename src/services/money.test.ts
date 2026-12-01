@@ -87,7 +87,7 @@ describe('budget maths', () => {
   })
 
   it('computes spent / remaining / % / status per category', () => {
-    const s = monthSummary({ month: '2026-11', expenses, categories: [food, fun], income: 28500, baseIncome: 26000, surplusSaveRate: 0.7, warnAt: 0.8 })
+    const s = monthSummary({ month: '2026-11', expenses, categories: [food, fun], income: 22500, baseIncome: 20000, surplusSaveRate: 0.7, warnAt: 0.8 })
     const f = s.rows.find((r) => r.category.id === 'food')!
     expect(f.spent).toBe(52.3)
     expect(f.remaining).toBe(3947.7)
@@ -100,15 +100,15 @@ describe('budget maths', () => {
     expect(s.top[0].amount).toBe(1000)
   })
 
-  it('surplus rule: income − fixed base 26,000, save 70%', () => {
-    const s = monthSummary({ month: '2026-11', expenses, categories: [food, fun], income: 28500, baseIncome: 26000, surplusSaveRate: 0.7, warnAt: 0.8 })
+  it('surplus rule: income − fixed planning base, save 70%', () => {
+    const s = monthSummary({ month: '2026-11', expenses, categories: [food, fun], income: 22500, baseIncome: 20000, surplusSaveRate: 0.7, warnAt: 0.8 })
     expect(s.surplus).toBe(2500)
     expect(s.suggestedSaving).toBe(1750)
-    expect(s.actualLeft).toBe(26558.7)
-    const low = monthSummary({ month: '2026-11', expenses, categories: [food], income: 25000, baseIncome: 26000, surplusSaveRate: 0.7, warnAt: 0.8 })
+    expect(s.actualLeft).toBe(20558.7)
+    const low = monthSummary({ month: '2026-11', expenses, categories: [food], income: 19000, baseIncome: 20000, surplusSaveRate: 0.7, warnAt: 0.8 })
     expect(low.surplus).toBe(-1000)
     expect(low.suggestedSaving).toBe(0)
-    const none = monthSummary({ month: '2026-11', expenses, categories: [food], income: null, baseIncome: 26000, surplusSaveRate: 0.7, warnAt: 0.8 })
+    const none = monthSummary({ month: '2026-11', expenses, categories: [food], income: null, baseIncome: 20000, surplusSaveRate: 0.7, warnAt: 0.8 })
     expect(none.suggestedSaving).toBeNull()
   })
 
