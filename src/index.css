@@ -113,6 +113,14 @@ body {
   scrollbar-color: var(--border-strong) transparent;
 }
 
+/* grid / flex children may shrink below their content width (prevents
+   inputs and tab bars from widening the page on phones) */
+.grid > *,
+.flex > input,
+.flex > select {
+  min-width: 0;
+}
+
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

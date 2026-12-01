@@ -5,6 +5,7 @@
  */
 import { z } from 'zod'
 import { isLocalDate } from '@/lib/date'
+import { MoneySettingsSchema } from './money'
 
 const localDate = z.string().refine(isLocalDate, { message: 'วันที่ไม่ถูกต้อง' })
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'เวลาไม่ถูกต้อง (HH:mm)')
@@ -256,6 +257,7 @@ export const DASHBOARD_WIDGETS = [
   'overview',
   'tasks',
   'schedule',
+  'money',
   'habits',
   'goals',
   'health',
@@ -277,6 +279,7 @@ export const SettingsSchema = z.object({
   taskCategories: z.array(z.string().trim().min(1).max(40)).max(50).default(['งาน', 'ส่วนตัว', 'สุขภาพ', 'การเรียนรู้', 'การเงิน']),
   lastBackupAt: iso.nullable().default(null),
   lastAutoSnapshotDate: localDate.nullable().default(null),
+  money: MoneySettingsSchema,
   /** Device (system) notifications – fire while the app is open or in the background. */
   deviceNotifications: z
     .object({

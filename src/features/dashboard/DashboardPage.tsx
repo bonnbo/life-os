@@ -35,6 +35,7 @@ import { TaskCheckbox, TaskItem, useTaskActions } from '@/features/tasks/TaskIte
 import { HEALTH_TONE } from '@/features/goals/GoalsPage'
 import { WIDGET_LABEL } from '@/features/settings/SettingsPage'
 import { NOTE_ICON } from '@/features/notes/BrainPage'
+import { MoneyWidget } from '@/features/money/MoneyWidget'
 import { dailyHabitRates, goalPace, habitCount, isHabitDone, isHabitScheduled, isOverdue, logIndex, sortTasks, taskCompletion } from '@/lib/analytics'
 import { addDays, dayOfWeek, eachDay, formatDate, nowTime, relativeDay, timeToMinutes, weekdayShort } from '@/lib/date'
 import { cn, pct, round } from '@/lib/utils'
@@ -54,6 +55,7 @@ const SPAN: Record<DashboardWidgetId, string> = {
   weekly: 'lg:col-span-2',
   insights: 'lg:col-span-1',
   notes: 'lg:col-span-2',
+  money: 'lg:col-span-1',
 }
 
 function greeting(t: string) {
@@ -91,6 +93,7 @@ export function DashboardPage() {
     weekly: () => <WeeklyWidget />,
     insights: () => <InsightsWidget />,
     notes: () => <NotesWidget />,
+    money: () => <MoneyWidget />,
   }
 
   return (

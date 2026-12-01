@@ -6,6 +6,7 @@
  */
 import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching'
 import { NavigationRoute, registerRoute } from 'workbox-routing'
+import { CacheFirst } from 'workbox-strategies'
 
 declare const self: ServiceWorkerGlobalScope
 
@@ -13,6 +14,8 @@ precacheAndRoute(self.__WB_MANIFEST)
 cleanupOutdatedCaches()
 // All navigations are served by the cached app shell (the app uses hash routing).
 registerRoute(new NavigationRoute(createHandlerBoundToURL('index.html')))
+// OCR engine + Thai/English language data: downloaded on first slip scan, then served from cache (offline too)
+registerRoute(({ url }) => url.origin === self.location.origin && url.pathname.includes('/ocr/'), new CacheFirst({ cacheName: 'ocr-v1' }))
 
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') self.skipWaiting()

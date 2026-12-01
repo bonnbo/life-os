@@ -1,11 +1,12 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/db/db'
 import type { Settings } from '@/domain/schemas'
 import { SettingsSchema } from '@/domain/schemas'
 import { autoSnapshotIfDue } from '@/services/backup'
 import { materializeAll } from '@/services/recurrences'
-import { defaultSettings, loadSettings } from '@/services/settings'
+import { ensureMoneySeed, generateRecurringExpenses } from '@/services/money'
+import { defaultSettings, loadSettings, normalizeSettings } from '@/services/settings'
 import { setTimeZone, today } from '@/lib/date'
 import { errorMessage } from '@/lib/utils'
 
@@ -38,6 +39,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (navigator.storage?.persist) await navigator.storage.persist().catch(() => false)
         await loadSettings()
         await materializeAll().catch((e) => console.warn('recurrence generation failed', e))
+        await ensureMoneySeed().catch((e) => console.warn('money seed failed', e))
+        await generateRecurringExpenses().catch((e) => console.warn('fixed expense generation failed', e))
         if (!cancelled) setReady(true)
         autoSnapshotIfDue().catch((e) => console.warn('auto snapshot failed', e))
       } catch (e) {
@@ -51,7 +54,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const raw = useLiveQuery(() => db.settings.get('app'), [])
   const parsed = raw ? SettingsSchema.safeParse(raw) : null
-  const settings = parsed?.success ? parsed.data : defaultSettings()
+  const settings = useMemo(() => normalizeSettings(parsed?.success ? parsed.data : defaultSettings()), [raw]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     setTimeZone(settings.timeZone)
@@ -72,6 +75,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (day === firstDay.current) return
     materializeAll(day).catch((e) => console.warn('recurrence generation failed', e))
+    generateRecurringExpenses(day).catch((e) => console.warn('fixed expense generation failed', e))
   }, [day])
 
   useEffect(() => {

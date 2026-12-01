@@ -15,6 +15,7 @@ import {
   Search,
   Sun,
   Target,
+  Wallet,
   X,
 } from 'lucide-react'
 import { NAV } from './nav'
@@ -89,6 +90,7 @@ function QuickAdd() {
   const d = useDialogs()
   const items = [
     { label: 'งาน', hint: 'Task', icon: ListTodo, run: () => d.openTask() },
+    { label: 'รายจ่าย', hint: 'Expense', icon: Wallet, run: () => d.openExpense() },
     { label: 'โน้ต', hint: 'Quick note', icon: Brain, run: () => d.openNote({ type: 'note' }) },
     { label: 'ไอเดีย', hint: 'Idea capture', icon: Lightbulb, run: () => d.openNote({ type: 'idea' }) },
     { label: 'เช็กอินสุขภาพ', hint: 'Health', icon: HeartPulse, run: () => d.openHealth() },

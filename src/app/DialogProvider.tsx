@@ -10,6 +10,7 @@ import { HabitFormModal } from '@/features/habits/HabitForm'
 import { GoalFormModal } from '@/features/goals/GoalForm'
 import { NoteFormModal } from '@/features/notes/NoteForm'
 import { HealthFormModal } from '@/features/health/HealthForm'
+import { ExpenseFormModal, type ExpenseDraft } from '@/features/money/ExpenseForm'
 
 type DialogState =
   | { kind: 'task'; initial?: TaskDraft }
@@ -18,6 +19,7 @@ type DialogState =
   | { kind: 'note'; initial?: Partial<Note> }
   | { kind: 'health'; date?: string }
   | { kind: 'recurrence'; initial?: Partial<Recurrence> }
+  | { kind: 'expense'; initial?: ExpenseDraft }
   | null
 
 interface DialogApi {
@@ -27,6 +29,7 @@ interface DialogApi {
   openNote: (initial?: Partial<Note>) => void
   openHealth: (date?: string) => void
   openRecurrence: (initial?: Partial<Recurrence>) => void
+  openExpense: (initial?: ExpenseDraft) => void
 }
 
 const Ctx = createContext<DialogApi | null>(null)
@@ -42,6 +45,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
       openNote: (initial) => setState({ kind: 'note', initial }),
       openHealth: (date) => setState({ kind: 'health', date }),
       openRecurrence: (initial) => setState({ kind: 'recurrence', initial }),
+      openExpense: (initial) => setState({ kind: 'expense', initial }),
     }),
     [],
   )
@@ -53,6 +57,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
       <GoalFormModal open={state?.kind === 'goal'} onClose={close} initial={state?.kind === 'goal' ? state.initial : undefined} />
       <NoteFormModal open={state?.kind === 'note'} onClose={close} initial={state?.kind === 'note' ? state.initial : undefined} />
       <RecurrenceFormModal open={state?.kind === 'recurrence'} onClose={close} initial={state?.kind === 'recurrence' ? state.initial : undefined} />
+      <ExpenseFormModal open={state?.kind === 'expense'} onClose={close} initial={state?.kind === 'expense' ? state.initial : undefined} />
       <HealthFormModal open={state?.kind === 'health'} onClose={close} date={state?.kind === 'health' ? state.date : undefined} />
     </Ctx.Provider>
   )

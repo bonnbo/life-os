@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowRight, Brain, CornerDownLeft, ListTodo, Plus, Repeat, Search, Target } from 'lucide-react'
+import { ArrowRight, Brain, CornerDownLeft, ListTodo, Plus, Repeat, Search, Target, Wallet } from 'lucide-react'
 import { db } from '@/db/db'
 import { NAV } from './nav'
 import { useDialogs } from './DialogProvider'
@@ -37,8 +37,8 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   }, [])
 
   const data = useLiveQuery(async () => {
-    const [tasks, goals, habits, notes] = await Promise.all([db.tasks.toArray(), db.goals.toArray(), db.habits.toArray(), db.notes.toArray()])
-    return { tasks, goals, habits, notes }
+    const [tasks, goals, habits, notes, expenses] = await Promise.all([db.tasks.toArray(), db.goals.toArray(), db.habits.toArray(), db.notes.toArray(), db.expenses.orderBy('paidAt').reverse().limit(2000).toArray()])
+    return { tasks, goals, habits, notes, expenses }
   }, [])
 
   const results = useMemo<Result[]>(() => {
@@ -53,6 +53,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
     }
     const commands: Result[] = [
       { id: 'c-task', group: 'คำสั่ง', title: 'เพิ่มงานใหม่', icon: <Plus className="h-4 w-4" />, run: act(() => dialogs.openTask()) },
+      { id: 'c-expense', group: 'คำสั่ง', title: 'บันทึกรายจ่าย', icon: <Plus className="h-4 w-4" />, run: act(() => dialogs.openExpense()) },
       { id: 'c-note', group: 'คำสั่ง', title: 'จดโน้ต / ไอเดีย', icon: <Plus className="h-4 w-4" />, run: act(() => dialogs.openNote()) },
       { id: 'c-health', group: 'คำสั่ง', title: 'เช็กอินสุขภาพวันนี้', icon: <Plus className="h-4 w-4" />, run: act(() => dialogs.openHealth()) },
       { id: 'c-goal', group: 'คำสั่ง', title: 'ตั้งเป้าหมายใหม่', icon: <Plus className="h-4 w-4" />, run: act(() => dialogs.openGoal()) },
@@ -103,6 +104,21 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             subtitle: NOTE_TYPE_LABEL[n.type] + (n.tags.length ? ' · #' + n.tags.join(' #') : ''),
             icon: <Brain className="h-4 w-4" />,
             run: act(() => dialogs.openNote(n)),
+          })),
+      )
+    }
+    if (data) {
+      out.push(
+        ...data.expenses
+          .filter((e) => match(e.merchant, e.note))
+          .slice(0, 6)
+          .map((e) => ({
+            id: `e-${e.id}`,
+            group: 'รายจ่าย',
+            title: `${e.merchant || 'รายจ่าย'} · ${e.amount.toLocaleString()} บาท`,
+            subtitle: e.paidAt.replace('T', ' '),
+            icon: <Wallet className="h-4 w-4" />,
+            run: act(() => dialogs.openExpense(e)),
           })),
       )
     }

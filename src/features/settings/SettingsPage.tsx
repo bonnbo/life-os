@@ -26,6 +26,7 @@ export const WIDGET_LABEL: Record<(typeof DASHBOARD_WIDGETS)[number], string> = 
   weekly: 'สรุปความคืบหน้ารายสัปดาห์',
   insights: 'AI Insights',
   notes: 'Quick Notes',
+  money: 'งบเดือนนี้',
 }
 
 const TABLE_LABEL: Record<DataTable, string> = {
@@ -42,6 +43,10 @@ const TABLE_LABEL: Record<DataTable, string> = {
   aiInsights: 'AI insights',
   notificationState: 'สถานะการแจ้งเตือน',
   settings: 'การตั้งค่า',
+  expenseCategories: 'หมวดรายจ่าย',
+  expenses: 'รายจ่าย',
+  incomes: 'รายรับ',
+  recurringExpenses: 'รายจ่ายคงที่',
 }
 
 function Section({ id, title, description, icon, children }: { id?: string; title: string; description?: string; icon: React.ReactNode; children: React.ReactNode }) {

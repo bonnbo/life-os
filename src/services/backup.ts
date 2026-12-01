@@ -26,6 +26,8 @@ import {
 import { getTimeZone, nowISO, today } from '@/lib/date'
 import { uid } from '@/lib/utils'
 import { materializeAll } from './recurrences'
+import { generateRecurringExpenses } from './money'
+import { ExpenseCategorySchema, ExpenseSchema, IncomeSchema, RecurringExpenseSchema } from '@/domain/money'
 
 export const BUNDLE_APP = 'personal-life-os'
 export const BUNDLE_VERSION = 1
@@ -44,6 +46,10 @@ const TABLE_SCHEMAS: Record<DataTable, z.ZodType> = {
   aiInsights: AIInsightSchema,
   notificationState: NotificationStateSchema,
   settings: SettingsSchema,
+  expenseCategories: ExpenseCategorySchema,
+  expenses: ExpenseSchema,
+  incomes: IncomeSchema,
+  recurringExpenses: RecurringExpenseSchema,
 }
 
 /** Natural unique keys (besides id) that must not collide on merge. */
@@ -51,6 +57,8 @@ const UNIQUE_KEYS: Partial<Record<DataTable, (row: Record<string, unknown>) => s
   habitLogs: (r) => `${r.habitId}|${r.date}`,
   healthLogs: (r) => String(r.date),
   weeklyReviews: (r) => String(r.weekStart),
+  incomes: (r) => String(r.month),
+  expenses: (r) => (r.slipRef ? `slip:${r.slipRef}` : `id:${r.id}`),
 }
 
 export interface ExportBundle {
@@ -168,6 +176,7 @@ export async function importBundle(parsed: ParsedBundle, mode: 'replace' | 'merg
     }
   })
   await materializeAll().catch((e) => console.warn('recurrence generation after import failed', e))
+  await generateRecurringExpenses().catch((e) => console.warn('fixed expense generation after import failed', e))
 }
 
 /* ---------------- CSV export ---------------- */

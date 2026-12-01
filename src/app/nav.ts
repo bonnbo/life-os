@@ -1,4 +1,4 @@
-import { Brain, CalendarCheck, HeartPulse, LayoutDashboard, ListTodo, Repeat, Settings, Target, type LucideIcon } from 'lucide-react'
+import { Brain, CalendarCheck, HeartPulse, LayoutDashboard, ListTodo, Repeat, Settings, Target, Wallet, type LucideIcon } from 'lucide-react'
 
 export interface NavItem {
   to: string
@@ -12,6 +12,7 @@ export interface NavItem {
 export const NAV: NavItem[] = [
   { to: '/', label: 'Life Dashboard', short: 'ภาพรวม', icon: LayoutDashboard, keywords: 'dashboard home ภาพรวม หน้าหลัก' },
   { to: '/planner', label: 'Tasks & Planner', short: 'งาน', icon: ListTodo, keywords: 'task planner งาน ปฏิทิน calendar' },
+  { to: '/money', label: 'รายรับ-รายจ่าย', short: 'เงิน', icon: Wallet, keywords: 'money เงิน รายจ่าย รายรับ งบ budget expense สลิป slip' },
   { to: '/habits', label: 'Habit Tracker', short: 'นิสัย', icon: Repeat, keywords: 'habit นิสัย streak' },
   { to: '/goals', label: 'Life Goals', short: 'เป้าหมาย', icon: Target, keywords: 'goal เป้าหมาย milestone' },
   { to: '/health', label: 'Health & Brain', short: 'สุขภาพ', icon: HeartPulse, keywords: 'health สุขภาพ นอน sleep energy พลังงาน' },

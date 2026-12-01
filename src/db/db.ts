@@ -22,6 +22,7 @@ import type {
   Task,
   WeeklyReview,
 } from '@/domain/schemas'
+import type { Expense, ExpenseCategory, Income, RecurringExpense } from '@/domain/money'
 
 export interface Snapshot {
   id: string
@@ -54,6 +55,10 @@ export class LifeDB extends Dexie {
   settings!: EntityTable<Settings, 'id'>
   snapshots!: EntityTable<Snapshot, 'id'>
   reminderLog!: EntityTable<ReminderLog, 'id'>
+  expenses!: EntityTable<Expense, 'id'>
+  expenseCategories!: EntityTable<ExpenseCategory, 'id'>
+  incomes!: EntityTable<Income, 'id'>
+  recurringExpenses!: EntityTable<RecurringExpense, 'id'>
 
   constructor(name = 'personal-life-os') {
     super(name)
@@ -88,6 +93,13 @@ export class LifeDB extends Dexie {
             if (t.seriesDate === undefined) t.seriesDate = null
           })
       })
+    // v3: money module (slipRef unique – rows without a slip are simply not indexed)
+    this.version(3).stores({
+      expenses: 'id, paidAt, categoryId, &slipRef, recurringId',
+      expenseCategories: 'id, order',
+      incomes: 'id, &month',
+      recurringExpenses: 'id, active',
+    })
   }
 }
 
@@ -108,5 +120,9 @@ export const DATA_TABLES = [
   'aiInsights',
   'notificationState',
   'settings',
+  'expenseCategories',
+  'expenses',
+  'incomes',
+  'recurringExpenses',
 ] as const
 export type DataTable = (typeof DATA_TABLES)[number]

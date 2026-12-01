@@ -4,6 +4,7 @@ import { db } from '@/db/db'
 import { useApp } from '@/app/AppProvider'
 import { nowISO, nowTime } from '@/lib/date'
 import { deriveNotifications, type AppNotification } from './notifications'
+import { monthSummary } from '@/lib/money'
 
 export function useNotifications(): AppNotification[] | undefined {
   const { settings, today, minute } = useApp()
@@ -19,13 +20,20 @@ export function useNotifications(): AppNotification[] | undefined {
       db.notificationState.toArray(),
       db.notes.count(),
     ])
-    return { tasks, habits, habitLogs, goals, milestones, healthLogs, reviews, states, hasData: tasks.length + habits.length + goals.length + notes > 0 }
+    const month = today.slice(0, 7)
+    const [expenses, categories] = await Promise.all([db.expenses.where('paidAt').between(`${month}-01`, `${month}-31T23:59`, true, true).toArray(), db.expenseCategories.toArray()])
+    return { tasks, habits, habitLogs, goals, milestones, healthLogs, reviews, states, expenses, categories, month, hasData: tasks.length + habits.length + goals.length + notes + expenses.length > 0 }
   }, [today])
 
   return useMemo(() => {
     if (!data) return undefined
     void minute // recompute every minute
-    return deriveNotifications({ ...data, settings, today, nowTime: nowTime() })
+    const m = settings.money
+    const sum = monthSummary({ month: data.month, expenses: data.expenses, categories: data.categories, income: null, baseIncome: m.baseIncome, surplusSaveRate: m.surplusSaveRate, warnAt: m.warnAt })
+    const budget = sum.rows
+      .filter((r) => r.status === 'warn' || r.status === 'over')
+      .map((r) => ({ id: r.category.id, name: r.category.name, status: r.status as 'warn' | 'over', pct: r.pct ?? 1, spent: r.spent, budget: r.budget, month: data.month }))
+    return deriveNotifications({ ...data, budget, settings, today, nowTime: nowTime() })
   }, [data, settings, today, minute])
 }
 

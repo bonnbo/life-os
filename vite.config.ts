@@ -18,7 +18,7 @@ export default defineConfig({
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // only Latin + Thai font subsets are needed offline
-        globIgnores: ['**/*-cyrillic*', '**/*-greek*', '**/*-vietnamese*'],
+        globIgnores: ['**/*-cyrillic*', '**/*-greek*', '**/*-vietnamese*', 'ocr/**'],
       },
       manifest: {
         name: 'Personal Life OS',

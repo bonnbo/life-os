@@ -8,10 +8,13 @@ export function defaultSettings(): Settings {
 }
 
 /** Make sure dashboard config lists every known widget (new widgets get appended). */
-function normalize(s: Settings): Settings {
+export function normalizeSettings(s: Settings): Settings {
   const known = new Set(s.dashboard.map((w) => w.id))
   const dashboard = [...s.dashboard.filter((w) => DASHBOARD_WIDGETS.includes(w.id))]
-  for (const id of DASHBOARD_WIDGETS) if (!known.has(id)) dashboard.push({ id, visible: true })
+  // new widgets appear at their default position
+  DASHBOARD_WIDGETS.forEach((id, i) => {
+    if (!known.has(id)) dashboard.splice(Math.min(i, dashboard.length), 0, { id, visible: true })
+  })
   return { ...s, dashboard, timeZone: isValidTimeZone(s.timeZone) ? s.timeZone : defaultTimeZone() }
 }
 
@@ -23,7 +26,7 @@ export async function loadSettings(): Promise<Settings> {
     await db.settings.put(s)
   } else {
     const r = SettingsSchema.safeParse(raw)
-    s = normalize(r.success ? r.data : defaultSettings())
+    s = normalizeSettings(r.success ? r.data : defaultSettings())
   }
   setTimeZone(s.timeZone)
   return s
@@ -34,7 +37,7 @@ export async function updateSettings(patch: Partial<Settings>): Promise<Settings
     throw new ValidationError({ timeZone: 'Time zone ไม่ถูกต้อง' })
   }
   const prev = (await db.settings.get('app')) ?? defaultSettings()
-  const next = normalize(parseOrThrow(SettingsSchema, { ...prev, ...patch, id: 'app', updatedAt: nowISO() }))
+  const next = normalizeSettings(parseOrThrow(SettingsSchema, { ...prev, ...patch, id: 'app', updatedAt: nowISO() }))
   await db.settings.put(next)
   setTimeZone(next.timeZone)
   try {

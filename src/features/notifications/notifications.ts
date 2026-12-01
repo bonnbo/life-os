@@ -28,6 +28,8 @@ export interface NotificationInput {
   today: LocalDate
   nowTime: string
   hasData: boolean
+  /** this month's categories at/over the warning level */
+  budget?: { id: string; name: string; status: 'warn' | 'over'; pct: number; spent: number; budget: number; month: string }[]
 }
 
 export function deriveNotifications(i: NotificationInput): AppNotification[] {
@@ -122,6 +124,17 @@ export function deriveNotifications(i: NotificationInput): AppNotification[] {
     out.push({ id: `weekly-review:${ws}`, tone: 'info', title: 'ถึงเวลาทบทวนสัปดาห์', body: 'ใช้เวลา 5 นาทีสรุปสิ่งที่ทำได้และสิ่งที่จะปรับ', to: '/review' })
   } else if (i.today === ws && i.hasData && !i.reviews.some((r) => r.weekStart === prevWs)) {
     out.push({ id: `weekly-review:${prevWs}`, tone: 'info', title: 'ยังไม่ได้ทบทวนสัปดาห์ที่แล้ว', body: 'สรุปสัปดาห์ที่ผ่านมาก่อนเริ่มสัปดาห์ใหม่', to: `/review?week=${prevWs}` })
+  }
+
+  // Budget alerts (money)
+  for (const b of i.budget ?? []) {
+    out.push({
+      id: `budget:${b.id}:${b.month}:${b.status}`,
+      tone: 'warning',
+      title: b.status === 'over' ? `เกินงบ: ${b.name}` : `${b.name} ใช้ไป ${Math.round(b.pct * 100)}% ของงบ`,
+      body: `${b.spent.toLocaleString()} / ${b.budget.toLocaleString()} บาท`,
+      to: '/money',
+    })
   }
 
   // Backup reminder

@@ -15,6 +15,7 @@ const GoalsPage = lazy(() => import('@/features/goals/GoalsPage').then((m) => ({
 const HealthPage = lazy(() => import('@/features/health/HealthPage').then((m) => ({ default: m.HealthPage })))
 const BrainPage = lazy(() => import('@/features/notes/BrainPage').then((m) => ({ default: m.BrainPage })))
 const ReviewPage = lazy(() => import('@/features/review/ReviewPage').then((m) => ({ default: m.ReviewPage })))
+const MoneyPage = lazy(() => import('@/features/money/MoneyPage').then((m) => ({ default: m.MoneyPage })))
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 
 function NotFound() {
@@ -42,6 +43,7 @@ export default function App() {
                 <Route element={<Layout />}>
                   <Route index element={<Page label="Dashboard"><DashboardPage /></Page>} />
                   <Route path="planner" element={<Page label="Planner"><PlannerPage /></Page>} />
+                  <Route path="money" element={<Page label="Money"><MoneyPage /></Page>} />
                   <Route path="habits" element={<Page label="Habits"><HabitsPage /></Page>} />
                   <Route path="goals" element={<Page label="Goals"><GoalsPage /></Page>} />
                   <Route path="health" element={<Page label="Health"><HealthPage /></Page>} />
