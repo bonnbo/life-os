@@ -1,4 +1,4 @@
-import { Check, Clock, Copy, Pencil, Target, Trash2 } from 'lucide-react'
+import { Check, Clock, Copy, Pencil, Repeat, Target, Trash2 } from 'lucide-react'
 import type { Task, TaskStatus } from '@/domain/schemas'
 import { PRIORITY_LABEL, STATUS_LABEL } from '@/domain/labels'
 import { Badge, Button } from '@/components/ui/primitives'
@@ -48,6 +48,7 @@ export function useTaskActions() {
         message: (
           <>
             ต้องการลบ <b className="text-fg">“{t.title}”</b> ใช่ไหม
+            {t.seriesId && <span className="mt-1 block text-xs text-muted">นี่คืองานประจำ — จะลบเฉพาะครั้งนี้ (จัดการทั้งชุดได้ที่ Planner → งานประจำ)</span>}
           </>
         ),
         confirmLabel: 'ลบ',
@@ -123,6 +124,12 @@ export function TaskItem({
               <Clock className="h-3 w-3" />
               {task.startTime}
               {task.endTime && `–${task.endTime}`}
+            </span>
+          )}
+          {task.seriesId && (
+            <span className="inline-flex items-center gap-0.5" title="งานประจำ">
+              <Repeat className="h-3 w-3" />
+              ประจำ
             </span>
           )}
           {task.category && <span>#{task.category}</span>}

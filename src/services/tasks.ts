@@ -2,6 +2,7 @@ import { db } from '@/db/db'
 import { TaskSchema, type Task, type TaskStatus } from '@/domain/schemas'
 import { nowISO } from '@/lib/date'
 import { buildEntity, mergeEntity, NotFoundError } from './core'
+import { addException } from './recurrences'
 
 export type TaskInput = Partial<Omit<Task, 'id' | 'createdAt' | 'updatedAt'>> & { title: string }
 
@@ -35,8 +36,14 @@ export async function toggleTaskDone(task: Task) {
   return setTaskStatus(task.id, task.status === 'completed' ? 'pending' : 'completed')
 }
 
+/** Deleting a generated (recurring) task records an exception so it is not recreated. */
 export async function deleteTask(id: string) {
-  await db.tasks.delete(id)
+  await db.transaction('rw', db.tasks, db.recurrences, async () => {
+    const t = await db.tasks.get(id)
+    if (!t) return
+    if (t.seriesId && t.seriesDate) await addException(t.seriesId, t.seriesDate)
+    await db.tasks.delete(id)
+  })
 }
 
 export async function duplicateTask(id: string) {
@@ -44,5 +51,5 @@ export async function duplicateTask(id: string) {
   if (!t) throw new NotFoundError('งาน')
   const { id: _id, createdAt: _c, updatedAt: _u, ...rest } = t
   void _id; void _c; void _u
-  return createTask({ ...rest, title: `${t.title} (สำเนา)`, status: 'pending', completedAt: null })
+  return createTask({ ...rest, title: `${t.title} (สำเนา)`, status: 'pending', completedAt: null, seriesId: null, seriesDate: null })
 }

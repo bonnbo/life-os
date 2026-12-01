@@ -10,6 +10,11 @@ import { useToast } from '@/components/feedback'
 import { useApp } from '@/app/AppProvider'
 import { ValidationError } from '@/services/core'
 import { createTask, updateTask } from '@/services/tasks'
+import { createRecurrence } from '@/services/recurrences'
+import { useDialogs } from '@/app/DialogProvider'
+import { describeRecurrence } from '@/lib/recurrence'
+import { Repeat } from 'lucide-react'
+import { RecurrenceFields, defaultRepeat, type RepeatValue } from './RecurrenceFields'
 
 export type TaskDraft = Partial<Task>
 
@@ -35,7 +40,10 @@ function TaskFormInner({ onClose, initial }: { onClose: () => void; initial?: Ta
   })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
+  const [repeat, setRepeat] = useState<RepeatValue>(() => defaultRepeat(initial?.date ?? today))
+  const dialogs = useDialogs()
   const goals = useLiveQuery(() => db.goals.where('status').equals('active').toArray(), [])
+  const series = useLiveQuery(async () => (initial?.seriesId ? ((await db.recurrences.get(initial.seriesId)) ?? null) : null), [initial?.seriesId])
 
   const set = <K extends keyof typeof v>(k: K, val: (typeof v)[K]) => {
     setV((s) => ({ ...s, [k]: val }))
@@ -57,6 +65,18 @@ function TaskFormInner({ onClose, initial }: { onClose: () => void; initial?: Ta
       goalId: v.goalId || null,
     }
     try {
+      if (!editing && repeat.freq !== 'none') {
+        if (!v.date) {
+          setErrors({ date: 'งานประจำต้องระบุวันเริ่ม' })
+          return
+        }
+        const { date, status: _s, ...rest } = payload
+        void _s
+        await createRecurrence({ ...rest, startDate: date!, freq: repeat.freq, interval: repeat.interval, weekDays: repeat.weekDays, endDate: repeat.endDate || null })
+        toast.success('สร้างงานประจำแล้ว 🔁')
+        onClose()
+        return
+      }
       if (editing) await updateTask(initial!.id!, payload)
       else await createTask(payload)
       toast.success(editing ? 'บันทึกการแก้ไขแล้ว' : 'เพิ่มงานแล้ว')
@@ -80,12 +100,29 @@ function TaskFormInner({ onClose, initial }: { onClose: () => void; initial?: Ta
             ยกเลิก
           </Button>
           <Button variant="primary" type="submit" form="task-form" loading={saving}>
-            {editing ? 'บันทึก' : 'เพิ่มงาน'}
+            {editing ? 'บันทึก' : repeat.freq !== 'none' ? 'สร้างงานประจำ' : 'เพิ่มงาน'}
           </Button>
         </>
       }
     >
       <form id="task-form" onSubmit={submit} className="grid gap-4" noValidate>
+        {series && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-accent-soft/60 px-3 py-2 text-xs text-fg-2">
+            <span className="inline-flex items-center gap-1.5">
+              <Repeat className="h-3.5 w-3.5 text-accent" /> งานประจำ: {describeRecurrence(series)} — การแก้ไขที่นี่มีผลเฉพาะครั้งนี้
+            </span>
+            <button
+              type="button"
+              className="font-medium text-accent hover:underline"
+              onClick={() => {
+                onClose()
+                dialogs.openRecurrence(series)
+              }}
+            >
+              แก้ไขทั้งชุด
+            </button>
+          </div>
+        )}
         <Field label="ชื่องาน" required error={errors.title}>
           {(id) => (
             <Input id={id} data-autofocus value={v.title} onChange={(e) => set('title', e.target.value)} placeholder="เช่น สรุปรายงานประจำสัปดาห์" invalid={!!errors.title} maxLength={200} />
@@ -152,6 +189,7 @@ function TaskFormInner({ onClose, initial }: { onClose: () => void; initial?: Ta
             )}
           </Field>
         </div>
+        {!editing && <RecurrenceFields value={repeat} onChange={setRepeat} startDate={v.date} errors={errors} />}
         <Field label="รายละเอียด" error={errors.notes}>
           {(id) => <Textarea id={id} value={v.notes} onChange={(e) => set('notes', e.target.value)} placeholder="โน้ตเพิ่มเติม (ไม่บังคับ)" rows={3} />}
         </Field>

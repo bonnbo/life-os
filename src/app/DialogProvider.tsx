@@ -3,7 +3,8 @@
  * dashboard widgets, search, notifications…) can open them.
  */
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
-import type { Goal, Habit, Note } from '@/domain/schemas'
+import type { Goal, Habit, Note, Recurrence } from '@/domain/schemas'
+import { RecurrenceFormModal } from '@/features/tasks/RecurrenceForm'
 import { TaskFormModal, type TaskDraft } from '@/features/tasks/TaskForm'
 import { HabitFormModal } from '@/features/habits/HabitForm'
 import { GoalFormModal } from '@/features/goals/GoalForm'
@@ -16,6 +17,7 @@ type DialogState =
   | { kind: 'goal'; initial?: Partial<Goal> }
   | { kind: 'note'; initial?: Partial<Note> }
   | { kind: 'health'; date?: string }
+  | { kind: 'recurrence'; initial?: Partial<Recurrence> }
   | null
 
 interface DialogApi {
@@ -24,6 +26,7 @@ interface DialogApi {
   openGoal: (initial?: Partial<Goal>) => void
   openNote: (initial?: Partial<Note>) => void
   openHealth: (date?: string) => void
+  openRecurrence: (initial?: Partial<Recurrence>) => void
 }
 
 const Ctx = createContext<DialogApi | null>(null)
@@ -38,6 +41,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
       openGoal: (initial) => setState({ kind: 'goal', initial }),
       openNote: (initial) => setState({ kind: 'note', initial }),
       openHealth: (date) => setState({ kind: 'health', date }),
+      openRecurrence: (initial) => setState({ kind: 'recurrence', initial }),
     }),
     [],
   )
@@ -48,6 +52,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
       <HabitFormModal open={state?.kind === 'habit'} onClose={close} initial={state?.kind === 'habit' ? state.initial : undefined} />
       <GoalFormModal open={state?.kind === 'goal'} onClose={close} initial={state?.kind === 'goal' ? state.initial : undefined} />
       <NoteFormModal open={state?.kind === 'note'} onClose={close} initial={state?.kind === 'note' ? state.initial : undefined} />
+      <RecurrenceFormModal open={state?.kind === 'recurrence'} onClose={close} initial={state?.kind === 'recurrence' ? state.initial : undefined} />
       <HealthFormModal open={state?.kind === 'health'} onClose={close} date={state?.kind === 'health' ? state.date : undefined} />
     </Ctx.Provider>
   )

@@ -17,6 +17,7 @@ import {
   HealthLogSchema,
   MilestoneSchema,
   NoteSchema,
+  RecurrenceSchema,
   NotificationStateSchema,
   SettingsSchema,
   TaskSchema,
@@ -24,12 +25,14 @@ import {
 } from '@/domain/schemas'
 import { getTimeZone, nowISO, today } from '@/lib/date'
 import { uid } from '@/lib/utils'
+import { materializeAll } from './recurrences'
 
 export const BUNDLE_APP = 'personal-life-os'
 export const BUNDLE_VERSION = 1
 
 const TABLE_SCHEMAS: Record<DataTable, z.ZodType> = {
   tasks: TaskSchema,
+  recurrences: RecurrenceSchema,
   habits: HabitSchema,
   habitLogs: HabitLogSchema,
   goals: GoalSchema,
@@ -164,6 +167,7 @@ export async function importBundle(parsed: ParsedBundle, mode: 'replace' | 'merg
       if (toPut.length) await table.bulkPut(toPut)
     }
   })
+  await materializeAll().catch((e) => console.warn('recurrence generation after import failed', e))
 }
 
 /* ---------------- CSV export ---------------- */

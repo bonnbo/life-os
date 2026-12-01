@@ -37,6 +37,10 @@ export const TaskSchema = z
     category: z.string().trim().max(40).default(''),
     goalId: z.string().nullable().default(null),
     completedAt: iso.nullable().default(null),
+    /** Set when generated from a recurring rule. */
+    seriesId: z.string().nullable().default(null),
+    /** The occurrence date this instance was generated for (stays put if the task is moved). */
+    seriesDate: localDate.nullable().default(null),
   })
   .superRefine((t, ctx) => {
     if (t.endTime && !t.startTime) {
@@ -50,6 +54,41 @@ export const TaskSchema = z
     }
   })
 export type Task = z.infer<typeof TaskSchema>
+
+/* ---------------- Recurring tasks ---------------- */
+export const RECURRENCE_FREQS = ['daily', 'weekdays', 'weekly', 'monthly'] as const
+export type RecurrenceFreq = (typeof RECURRENCE_FREQS)[number]
+
+export const RecurrenceSchema = z
+  .object({
+    ...base,
+    title: z.string().trim().min(1, 'กรุณาใส่ชื่องาน').max(200, 'ชื่องานยาวเกินไป'),
+    notes: optText(5000),
+    priority: z.enum(PRIORITIES).default('medium'),
+    category: z.string().trim().max(40).default(''),
+    goalId: z.string().nullable().default(null),
+    startTime: time.nullable().default(null),
+    endTime: time.nullable().default(null),
+    freq: z.enum(RECURRENCE_FREQS).default('daily'),
+    /** every N days / weeks / months */
+    interval: z.number().int().min(1, 'อย่างน้อย 1').max(52, 'ไม่เกิน 52').default(1),
+    /** for weekly: days of week (0=Sun…6=Sat) */
+    weekDays: z.array(z.number().int().min(0).max(6)).default([]),
+    startDate: localDate,
+    endDate: localDate.nullable().default(null),
+    /** occurrence dates the user deleted – never regenerate these */
+    exceptions: z.array(localDate).default([]),
+    /** last occurrence date already materialised as a task */
+    generatedThrough: localDate.nullable().default(null),
+    active: z.boolean().default(true),
+  })
+  .superRefine((r, ctx) => {
+    if (r.endTime && !r.startTime) ctx.addIssue({ code: 'custom', path: ['startTime'], message: 'ต้องระบุเวลาเริ่มก่อน' })
+    if (r.startTime && r.endTime && r.endTime <= r.startTime) ctx.addIssue({ code: 'custom', path: ['endTime'], message: 'เวลาสิ้นสุดต้องหลังเวลาเริ่ม' })
+    if (r.endDate && r.endDate < r.startDate) ctx.addIssue({ code: 'custom', path: ['endDate'], message: 'วันสิ้นสุดต้องไม่ก่อนวันเริ่ม' })
+    if (r.freq === 'weekly' && r.weekDays.length === 0) ctx.addIssue({ code: 'custom', path: ['weekDays'], message: 'เลือกอย่างน้อย 1 วัน' })
+  })
+export type Recurrence = z.infer<typeof RecurrenceSchema>
 
 /* ---------------- Habits ---------------- */
 export const HabitSchema = z.object({
@@ -238,6 +277,16 @@ export const SettingsSchema = z.object({
   taskCategories: z.array(z.string().trim().min(1).max(40)).max(50).default(['งาน', 'ส่วนตัว', 'สุขภาพ', 'การเรียนรู้', 'การเงิน']),
   lastBackupAt: iso.nullable().default(null),
   lastAutoSnapshotDate: localDate.nullable().default(null),
+  /** Device (system) notifications – fire while the app is open or in the background. */
+  deviceNotifications: z
+    .object({
+      enabled: z.boolean().default(false),
+      taskLeadMinutes: z.number().int().min(0).max(120).default(10),
+      morningBriefing: time.nullable().default('08:00'),
+      habitReminder: time.nullable().default('20:00'),
+      healthReminder: time.nullable().default('21:00'),
+    })
+    .default({ enabled: false, taskLeadMinutes: 10, morningBriefing: '08:00', habitReminder: '20:00', healthReminder: '21:00' }),
   updatedAt: iso.optional(),
 })
 export type Settings = z.infer<typeof SettingsSchema>

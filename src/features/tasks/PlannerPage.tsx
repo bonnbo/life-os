@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { CalendarDays, ChevronLeft, ChevronRight, ListTodo, Plus, Search, Sparkles, Wand2 } from 'lucide-react'
@@ -12,6 +12,7 @@ import { Badge, Button, Card, CardSkeleton, EmptyState, PageHeader, ProgressBar,
 import { Input, Select } from '@/components/ui/form'
 import { useToast } from '@/components/feedback'
 import { TaskCheckbox, TaskItem, useTaskActions } from './TaskItem'
+import { RecurringView } from './RecurringView'
 import { isOverdue, sortTasks, taskCompletion } from '@/lib/analytics'
 import {
   addDays,
@@ -34,7 +35,7 @@ import { buildLifeContext, getProvider, loadLifeData, type PrioritizedTask, type
 import { scoreTask } from '@/ai/providers/ruleBased'
 import { updateTask } from '@/services/tasks'
 
-type View = 'list' | 'day' | 'week' | 'month'
+type View = 'list' | 'day' | 'week' | 'month' | 'recurring'
 type StatusFilter = 'open' | 'all' | 'overdue' | Task['status']
 
 export function PlannerPage() {
@@ -46,6 +47,15 @@ export function PlannerPage() {
   const tasks = useLiveQuery(() => db.tasks.toArray(), [])
   const goals = useLiveQuery(() => db.goals.toArray(), [])
   const goalTitle = useMemo(() => new Map(goals?.map((g) => [g.id, g.title])), [goals])
+
+  // PWA shortcut: #/planner?new=task
+  useEffect(() => {
+    if (params.get('new') !== 'task') return
+    dialogs.openTask({ date: today })
+    const p = new URLSearchParams(params)
+    p.delete('new')
+    setParams(p, { replace: true })
+  }, [params, setParams, dialogs, today])
 
   const setView = (v: View) => {
     const p = new URLSearchParams(params)
@@ -85,9 +95,10 @@ export function PlannerPage() {
                 { value: 'day', label: 'วัน' },
                 { value: 'week', label: 'สัปดาห์' },
                 { value: 'month', label: 'เดือน' },
+                { value: 'recurring', label: 'งานประจำ' },
               ]}
             />
-            <Button variant="primary" onClick={() => dialogs.openTask({ date: view === 'list' ? today : cursor })}>
+            <Button variant="primary" onClick={() => (view === 'recurring' ? dialogs.openRecurrence() : dialogs.openTask({ date: view === 'list' ? today : cursor }))}>
               <Plus className="h-4 w-4" /> เพิ่มงาน
             </Button>
           </>
@@ -123,6 +134,8 @@ export function PlannerPage() {
         <ListView tasks={tasks} goalTitle={goalTitle} />
       ) : view === 'day' ? (
         <DayView tasks={tasks} date={cursor} setDate={setCursor} goalTitle={goalTitle} />
+      ) : view === 'recurring' ? (
+        <RecurringView />
       ) : view === 'week' ? (
         <WeekView tasks={tasks} cursor={cursor} setCursor={setCursor} openDay={openDay} />
       ) : (

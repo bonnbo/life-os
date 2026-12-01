@@ -25,6 +25,8 @@ import { Button } from '@/components/ui/primitives'
 import { Popover } from '@/components/ui/Popover'
 import { useToast } from '@/components/feedback'
 import { dismiss, markRead, useNotifications } from '@/features/notifications/useNotifications'
+import { useDeviceReminders } from '@/features/notifications/useDeviceReminders'
+import { applyUpdate, dismissUpdate, usePwa } from '@/pwa/pwa'
 import { updateSettings } from '@/services/settings'
 import { formatDate } from '@/lib/date'
 import { cn } from '@/lib/utils'
@@ -200,7 +202,24 @@ function NotificationCenter() {
   )
 }
 
+function UpdateBanner() {
+  const { needRefresh } = usePwa()
+  if (!needRefresh) return null
+  return (
+    <div role="status" className="animate-pop-in fixed inset-x-4 bottom-20 z-[55] mx-auto flex max-w-md items-center gap-3 rounded-xl border border-accent/40 bg-surface px-4 py-3 text-sm shadow-pop lg:bottom-6">
+      <span className="flex-1">มีเวอร์ชันใหม่ของแอปพร้อมใช้งาน</span>
+      <Button variant="ghost" size="sm" onClick={dismissUpdate}>
+        ภายหลัง
+      </Button>
+      <Button variant="primary" size="sm" onClick={() => applyUpdate()}>
+        อัปเดตเลย
+      </Button>
+    </div>
+  )
+}
+
 export function Layout() {
+  useDeviceReminders()
   const [mobileNav, setMobileNav] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const { today } = useApp()
@@ -302,6 +321,7 @@ export function Layout() {
       </nav>
 
       <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <UpdateBanner />
     </div>
   )
 }

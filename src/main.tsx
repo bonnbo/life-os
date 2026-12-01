@@ -8,6 +8,9 @@ import '@fontsource/noto-sans-thai/thai-500.css'
 import '@fontsource/noto-sans-thai/thai-600.css'
 import './index.css'
 import App from './App'
+import { initPwa } from './pwa/pwa'
+
+initPwa().catch((e) => console.warn('PWA init failed', e))
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

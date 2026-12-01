@@ -1,9 +1,10 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '@/db/db'
 import type { Settings } from '@/domain/schemas'
 import { SettingsSchema } from '@/domain/schemas'
 import { autoSnapshotIfDue } from '@/services/backup'
+import { materializeAll } from '@/services/recurrences'
 import { defaultSettings, loadSettings } from '@/services/settings'
 import { setTimeZone, today } from '@/lib/date'
 import { errorMessage } from '@/lib/utils'
@@ -36,6 +37,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       try {
         if (navigator.storage?.persist) await navigator.storage.persist().catch(() => false)
         await loadSettings()
+        await materializeAll().catch((e) => console.warn('recurrence generation failed', e))
         if (!cancelled) setReady(true)
         autoSnapshotIfDue().catch((e) => console.warn('auto snapshot failed', e))
       } catch (e) {
@@ -64,6 +66,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     mq.addEventListener('change', fn)
     return () => mq.removeEventListener('change', fn)
   }, [settings.theme])
+
+  // day rollover → extend recurring tasks
+  const firstDay = useRef(day)
+  useEffect(() => {
+    if (day === firstDay.current) return
+    materializeAll(day).catch((e) => console.warn('recurrence generation failed', e))
+  }, [day])
 
   useEffect(() => {
     const t = setInterval(() => {

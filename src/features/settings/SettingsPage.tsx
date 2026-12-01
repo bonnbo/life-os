@@ -10,6 +10,7 @@ import { Modal } from '@/components/ui/Modal'
 import { useConfirm, useToast } from '@/components/feedback'
 import { createSnapshot, deleteSnapshot, exportBundle, importBundle, markBackedUp, parseBundle, resetAllData, restoreSnapshot, toCSV, type ParsedBundle } from '@/services/backup'
 import { loadSampleData } from '@/services/sample'
+import { AppSection } from './AppSection'
 import { updateSettings } from '@/services/settings'
 import { listProviders, getProvider } from '@/ai'
 import { formatDateTime, today } from '@/lib/date'
@@ -29,6 +30,7 @@ export const WIDGET_LABEL: Record<(typeof DASHBOARD_WIDGETS)[number], string> = 
 
 const TABLE_LABEL: Record<DataTable, string> = {
   tasks: 'งาน',
+  recurrences: 'งานประจำ',
   habits: 'นิสัย',
   habitLogs: 'การเช็กอินนิสัย',
   goals: 'เป้าหมาย',
@@ -57,7 +59,8 @@ export function SettingsPage() {
   const save = (patch: Partial<Settings>, msg = 'บันทึกการตั้งค่าแล้ว') => updateSettings(patch).then(() => toast.success(msg), toast.error)
 
   useEffect(() => {
-    if (location.hash === '#backup') document.getElementById('backup')?.scrollIntoView({ behavior: 'smooth' })
+    const m = location.hash.match(/#(backup|app)$/)
+    if (m) document.getElementById(m[1])?.scrollIntoView({ behavior: 'smooth' })
   }, [])
 
   return (
@@ -65,6 +68,7 @@ export function SettingsPage() {
       <PageHeader title="Settings" description="ปรับแต่งแอป จัดการข้อมูล และสำรองข้อมูล" />
       <div className="grid gap-4">
         <GeneralSection settings={settings} save={save} />
+        <AppSection settings={settings} />
         <DashboardSection settings={settings} save={save} />
         <CategoriesSection settings={settings} save={save} />
         <BackupSection />

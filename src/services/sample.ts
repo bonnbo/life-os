@@ -10,6 +10,7 @@ import { createHabit, setHabitCount } from './habits'
 import { upsertHealthLog } from './health'
 import { createNote } from './notes'
 import { createTask } from './tasks'
+import { createRecurrence } from './recurrences'
 
 function rng(seed: number) {
   return () => {
@@ -93,7 +94,6 @@ export async function loadSampleData() {
 
   // Tasks
   const tasks: Parameters<typeof createTask>[0][] = [
-    { title: 'สรุปยอดผลิตประจำวัน', date: d(0), startTime: '08:30', endTime: '09:00', priority: 'high', category: 'งาน' },
     { title: 'ประชุมวางแผนการผลิตสัปดาห์', date: d(0), startTime: '10:00', endTime: '11:00', priority: 'high', category: 'งาน' },
     { title: 'ตรวจสต็อกวัตถุดิบคงเหลือ', date: d(0), priority: 'medium', category: 'งาน', status: 'in_progress' },
     { title: 'เปิด PO วัตถุดิบล็อตใหม่', date: d(0), priority: 'high', category: 'งาน' },
@@ -107,6 +107,10 @@ export async function loadSampleData() {
     { title: 'จัดโต๊ะทำงานใหม่', priority: 'low', category: 'ส่วนตัว' },
   ]
   for (const x of tasks) await createTask(x)
+  // recurring tasks
+  await createRecurrence({ title: 'สรุปยอดผลิตประจำวัน', startDate: d(0), freq: 'weekdays', startTime: '08:30', endTime: '09:00', priority: 'high', category: 'งาน' })
+  await createRecurrence({ title: 'ประชุมทีมวางแผนการผลิต', startDate: d(0), freq: 'weekly', weekDays: [1], startTime: '13:30', endTime: '14:30', priority: 'medium', category: 'งาน' })
+  await createRecurrence({ title: 'ปิดยอดสต็อกคลังสินค้าสิ้นเดือน', startDate: `${d(0).slice(0, 8)}28`, freq: 'monthly', priority: 'high', category: 'งาน' })
   // completed history for stats
   const done = ['ตอบอีเมลซัพพลายเออร์', 'ตรวจรับวัตถุดิบ', 'อัปเดตแผนผลิต', 'สรุปยอดผลิตประจำวัน', 'เช็คงานค้างฝ่ายจัดซื้อ', 'ทำรายงาน KPI']
   for (let i = -13; i <= -1; i++) {

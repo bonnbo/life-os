@@ -16,6 +16,7 @@ import type {
   HealthLog,
   Milestone,
   Note,
+  Recurrence,
   NotificationState,
   Settings,
   Task,
@@ -31,8 +32,15 @@ export interface Snapshot {
   data: string // JSON of ExportBundle
 }
 
+/** Device notifications already shown (dedupe; not exported). */
+export interface ReminderLog {
+  id: string
+  sentAt: string
+}
+
 export class LifeDB extends Dexie {
   tasks!: EntityTable<Task, 'id'>
+  recurrences!: EntityTable<Recurrence, 'id'>
   habits!: EntityTable<Habit, 'id'>
   habitLogs!: EntityTable<HabitLog, 'id'>
   goals!: EntityTable<Goal, 'id'>
@@ -45,6 +53,7 @@ export class LifeDB extends Dexie {
   notificationState!: EntityTable<NotificationState, 'id'>
   settings!: EntityTable<Settings, 'id'>
   snapshots!: EntityTable<Snapshot, 'id'>
+  reminderLog!: EntityTable<ReminderLog, 'id'>
 
   constructor(name = 'personal-life-os') {
     super(name)
@@ -63,6 +72,22 @@ export class LifeDB extends Dexie {
       settings: 'id',
       snapshots: 'id, createdAt',
     })
+    // v2: recurring tasks + device reminder log
+    this.version(2)
+      .stores({
+        tasks: 'id, date, status, priority, category, goalId, completedAt, updatedAt, seriesId',
+        recurrences: 'id, active',
+        reminderLog: 'id, sentAt',
+      })
+      .upgrade(async (tx) => {
+        await tx
+          .table('tasks')
+          .toCollection()
+          .modify((t: Record<string, unknown>) => {
+            if (t.seriesId === undefined) t.seriesId = null
+            if (t.seriesDate === undefined) t.seriesDate = null
+          })
+      })
   }
 }
 
@@ -71,6 +96,7 @@ export const db = new LifeDB()
 /** Tables included in export / import (snapshots excluded on purpose). */
 export const DATA_TABLES = [
   'tasks',
+  'recurrences',
   'habits',
   'habitLogs',
   'goals',
