@@ -1,0 +1,60 @@
+import { lazy, Suspense } from 'react'
+import { HashRouter, Link, Route, Routes, useLocation } from 'react-router'
+import { AppProvider } from '@/app/AppProvider'
+import { DialogProvider } from '@/app/DialogProvider'
+import { Layout } from '@/app/Layout'
+import { FeedbackProvider } from '@/components/feedback'
+import { ErrorBoundary } from '@/components/ErrorBoundary'
+import { CardSkeleton, EmptyState } from '@/components/ui/primitives'
+
+// Route-level code splitting: each module loads on first visit.
+const DashboardPage = lazy(() => import('@/features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })))
+const PlannerPage = lazy(() => import('@/features/tasks/PlannerPage').then((m) => ({ default: m.PlannerPage })))
+const HabitsPage = lazy(() => import('@/features/habits/HabitsPage').then((m) => ({ default: m.HabitsPage })))
+const GoalsPage = lazy(() => import('@/features/goals/GoalsPage').then((m) => ({ default: m.GoalsPage })))
+const HealthPage = lazy(() => import('@/features/health/HealthPage').then((m) => ({ default: m.HealthPage })))
+const BrainPage = lazy(() => import('@/features/notes/BrainPage').then((m) => ({ default: m.BrainPage })))
+const ReviewPage = lazy(() => import('@/features/review/ReviewPage').then((m) => ({ default: m.ReviewPage })))
+const SettingsPage = lazy(() => import('@/features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })))
+
+function NotFound() {
+  return <EmptyState title="ไม่พบหน้านี้" description="ลิงก์อาจไม่ถูกต้อง" action={<Link className="text-sm text-accent hover:underline" to="/">กลับหน้าหลัก</Link>} />
+}
+
+/** Reset the error boundary when the route changes. */
+function Page({ children, label }: { children: React.ReactNode; label: string }) {
+  const { pathname } = useLocation()
+  return (
+    <ErrorBoundary key={pathname} label={label}>
+      <Suspense fallback={<CardSkeleton rows={6} />}>{children}</Suspense>
+    </ErrorBoundary>
+  )
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary label="แอป">
+      <FeedbackProvider>
+        <AppProvider>
+          <HashRouter>
+            <DialogProvider>
+              <Routes>
+                <Route element={<Layout />}>
+                  <Route index element={<Page label="Dashboard"><DashboardPage /></Page>} />
+                  <Route path="planner" element={<Page label="Planner"><PlannerPage /></Page>} />
+                  <Route path="habits" element={<Page label="Habits"><HabitsPage /></Page>} />
+                  <Route path="goals" element={<Page label="Goals"><GoalsPage /></Page>} />
+                  <Route path="health" element={<Page label="Health"><HealthPage /></Page>} />
+                  <Route path="brain" element={<Page label="Second Brain"><BrainPage /></Page>} />
+                  <Route path="review" element={<Page label="Weekly Review"><ReviewPage /></Page>} />
+                  <Route path="settings" element={<Page label="Settings"><SettingsPage /></Page>} />
+                  <Route path="*" element={<NotFound />} />
+                </Route>
+              </Routes>
+            </DialogProvider>
+          </HashRouter>
+        </AppProvider>
+      </FeedbackProvider>
+    </ErrorBoundary>
+  )
+}

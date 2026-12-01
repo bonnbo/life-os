@@ -1,0 +1,307 @@
+import { useEffect, useState } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import {
+  Bell,
+  Brain,
+  CheckCheck,
+  HeartPulse,
+  Lightbulb,
+  ListTodo,
+  Menu,
+  Monitor,
+  Moon,
+  Plus,
+  Repeat,
+  Search,
+  Sun,
+  Target,
+  X,
+} from 'lucide-react'
+import { NAV } from './nav'
+import { GlobalSearch } from './GlobalSearch'
+import { useDialogs } from './DialogProvider'
+import { useApp } from './AppProvider'
+import { Button } from '@/components/ui/primitives'
+import { Popover } from '@/components/ui/Popover'
+import { useToast } from '@/components/feedback'
+import { dismiss, markRead, useNotifications } from '@/features/notifications/useNotifications'
+import { updateSettings } from '@/services/settings'
+import { formatDate } from '@/lib/date'
+import { cn } from '@/lib/utils'
+
+function Brand() {
+  return (
+    <div className="flex items-center gap-2.5 px-2">
+      <div className="grid h-8 w-8 place-items-center rounded-lg bg-accent text-accent-fg">
+        <CheckCheck className="h-4 w-4" strokeWidth={2.5} />
+      </div>
+      <div className="leading-tight">
+        <div className="text-sm font-semibold text-fg">Life OS</div>
+        <div className="text-[11px] text-muted">Personal operating system</div>
+      </div>
+    </div>
+  )
+}
+
+function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
+  return (
+    <nav className="flex flex-col gap-0.5" aria-label="เมนูหลัก">
+      {NAV.map((n) => (
+        <NavLink
+          key={n.to}
+          to={n.to}
+          end={n.to === '/'}
+          onClick={onNavigate}
+          className={({ isActive }) =>
+            cn(
+              'flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors',
+              isActive ? 'bg-surface-2 font-medium text-fg' : 'text-muted hover:bg-surface-2/60 hover:text-fg',
+            )
+          }
+        >
+          {({ isActive }) => (
+            <>
+              <n.icon className={cn('h-4 w-4', isActive && 'text-accent')} />
+              {n.label}
+            </>
+          )}
+        </NavLink>
+      ))}
+    </nav>
+  )
+}
+
+function ThemeToggle() {
+  const { settings } = useApp()
+  const next = settings.theme === 'dark' ? 'light' : settings.theme === 'light' ? 'system' : 'dark'
+  const Icon = settings.theme === 'dark' ? Moon : settings.theme === 'light' ? Sun : Monitor
+  const label = { dark: 'ธีมมืด', light: 'ธีมสว่าง', system: 'ตามระบบ' }[settings.theme]
+  return (
+    <Button variant="ghost" size="icon" onClick={() => updateSettings({ theme: next })} aria-label={`ธีม: ${label} (คลิกเพื่อเปลี่ยน)`} title={label}>
+      <Icon className="h-4 w-4" />
+    </Button>
+  )
+}
+
+function QuickAdd() {
+  const d = useDialogs()
+  const items = [
+    { label: 'งาน', hint: 'Task', icon: ListTodo, run: () => d.openTask() },
+    { label: 'โน้ต', hint: 'Quick note', icon: Brain, run: () => d.openNote({ type: 'note' }) },
+    { label: 'ไอเดีย', hint: 'Idea capture', icon: Lightbulb, run: () => d.openNote({ type: 'idea' }) },
+    { label: 'เช็กอินสุขภาพ', hint: 'Health', icon: HeartPulse, run: () => d.openHealth() },
+    { label: 'เป้าหมาย', hint: 'Goal', icon: Target, run: () => d.openGoal() },
+    { label: 'นิสัย', hint: 'Habit', icon: Repeat, run: () => d.openHabit() },
+  ]
+  return (
+    <Popover
+      trigger={({ toggle, open }) => (
+        <Button variant="primary" onClick={toggle} aria-expanded={open} aria-haspopup="menu" aria-label="Quick Add" className="max-sm:h-9 max-sm:w-9 max-sm:px-0">
+          <Plus className="h-4 w-4" />
+          <span className="max-sm:hidden">Quick Add</span>
+        </Button>
+      )}
+      className="w-56 p-1.5"
+    >
+      {(close) => (
+        <div role="menu">
+          {items.map((i) => (
+            <button
+              key={i.label}
+              role="menuitem"
+              onClick={() => {
+                close()
+                i.run()
+              }}
+              className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm text-fg-2 hover:bg-surface-2 hover:text-fg"
+            >
+              <i.icon className="h-4 w-4 text-muted" />
+              <span className="flex-1">{i.label}</span>
+              <span className="text-[11px] text-muted">{i.hint}</span>
+            </button>
+          ))}
+          <div className="mt-1 border-t border-border px-2.5 pt-2 pb-1 text-[11px] text-muted">
+            ปุ่มลัด: <kbd className="rounded border border-border px-1">N</kbd> เพิ่มงาน
+          </div>
+        </div>
+      )}
+    </Popover>
+  )
+}
+
+function NotificationCenter() {
+  const list = useNotifications()
+  const navigate = useNavigate()
+  const toast = useToast()
+  const unread = list?.filter((n) => !n.read).length ?? 0
+  const toneDot = { warning: 'bg-warning', info: 'bg-info', success: 'bg-success' }
+  return (
+    <Popover
+      trigger={({ toggle, open }) => (
+        <Button variant="ghost" size="icon" onClick={toggle} aria-expanded={open} aria-label={`การแจ้งเตือน ${unread} รายการใหม่`} className="relative">
+          <Bell className="h-4 w-4" />
+          {unread > 0 && (
+            <span className="absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] font-semibold text-white">
+              {unread > 9 ? '9+' : unread}
+            </span>
+          )}
+        </Button>
+      )}
+      className="w-[min(92vw,360px)]"
+    >
+      {(close) => (
+        <div>
+          <div className="flex items-center justify-between border-b border-border px-4 py-3">
+            <span className="text-sm font-semibold">การแจ้งเตือน</span>
+            {unread > 0 && (
+              <button className="text-xs text-accent hover:underline" onClick={() => markRead(list!.map((n) => n.id)).catch(toast.error)}>
+                อ่านทั้งหมด
+              </button>
+            )}
+          </div>
+          <div className="max-h-[60vh] overflow-y-auto p-1.5">
+            {!list ? (
+              <p className="p-6 text-center text-sm text-muted">กำลังโหลด…</p>
+            ) : list.length === 0 ? (
+              <div className="p-8 text-center">
+                <CheckCheck className="mx-auto h-6 w-6 text-success" />
+                <p className="mt-2 text-sm text-fg">ไม่มีการแจ้งเตือน</p>
+                <p className="text-xs text-muted">ทุกอย่างเรียบร้อยดี</p>
+              </div>
+            ) : (
+              list.map((n) => (
+                <div key={n.id} className={cn('group relative flex gap-3 rounded-lg p-2.5 hover:bg-surface-2', !n.read && 'bg-accent-soft/40')}>
+                  <span className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', toneDot[n.tone])} />
+                  <button
+                    className="min-w-0 flex-1 text-left"
+                    onClick={() => {
+                      markRead([n.id]).catch(toast.error)
+                      close()
+                      navigate(n.to)
+                    }}
+                  >
+                    <p className={cn('text-sm', n.read ? 'text-fg-2' : 'font-medium text-fg')}>{n.title}</p>
+                    <p className="mt-0.5 line-clamp-2 text-xs text-muted">{n.body}</p>
+                  </button>
+                  <button
+                    onClick={() => dismiss(n.id).catch(toast.error)}
+                    aria-label="ซ่อนการแจ้งเตือน"
+                    className="h-6 w-6 shrink-0 rounded text-muted opacity-60 hover:bg-surface-3 hover:text-fg hover:opacity-100"
+                  >
+                    <X className="mx-auto h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </Popover>
+  )
+}
+
+export function Layout() {
+  const [mobileNav, setMobileNav] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const { today } = useApp()
+  const dialogs = useDialogs()
+  const location = useLocation()
+
+  useEffect(() => setMobileNav(false), [location.pathname])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement
+      const typing = target.closest('input, textarea, select, [contenteditable="true"]')
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setSearchOpen((o) => !o)
+        return
+      }
+      if (typing || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('[role="dialog"]')) return
+      if (e.key === '/') {
+        e.preventDefault()
+        setSearchOpen(true)
+      } else if (e.key.toLowerCase() === 'n') {
+        e.preventDefault()
+        dialogs.openTask()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [dialogs])
+
+  return (
+    <div className="flex min-h-full">
+      {/* Desktop sidebar */}
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-6 border-r border-border bg-surface/60 px-3 py-5 lg:flex">
+        <Brand />
+        <SidebarNav />
+        <div className="mt-auto rounded-xl border border-border bg-surface-2/60 p-3 text-xs text-muted">
+          🔒 ข้อมูลเก็บในเบราว์เซอร์ของคุณเท่านั้น
+        </div>
+      </aside>
+
+      {/* Mobile drawer */}
+      {mobileNav && (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <div className="animate-fade-in absolute inset-0 bg-black/50" onClick={() => setMobileNav(false)} />
+          <aside className="animate-pop-in absolute inset-y-0 left-0 flex w-72 flex-col gap-6 border-r border-border bg-surface px-3 py-5">
+            <div className="flex items-center justify-between">
+              <Brand />
+              <Button variant="ghost" size="icon-sm" onClick={() => setMobileNav(false)} aria-label="ปิดเมนู">
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+            <SidebarNav onNavigate={() => setMobileNav(false)} />
+          </aside>
+        </div>
+      )}
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 border-b border-border bg-bg/80 backdrop-blur-md">
+          <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:px-6">
+            <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobileNav(true)} aria-label="เปิดเมนู">
+              <Menu className="h-5 w-5" />
+            </Button>
+            <button
+              onClick={() => setSearchOpen(true)}
+              className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm text-muted transition-colors hover:border-border-strong sm:max-w-sm"
+              aria-label="ค้นหา (Ctrl+K)"
+            >
+              <Search className="h-4 w-4 shrink-0" />
+              <span className="truncate">ค้นหา…</span>
+              <kbd className="ml-auto hidden rounded border border-border px-1.5 text-[10px] sm:inline">Ctrl K</kbd>
+            </button>
+            <div className="ml-auto flex items-center gap-1">
+              <span className="mr-2 hidden text-xs text-muted xl:inline">{formatDate(today, 'long')}</span>
+              <ThemeToggle />
+              <NotificationCenter />
+              <QuickAdd />
+            </div>
+          </div>
+        </header>
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 pb-24 sm:px-6 lg:pb-10">
+          <Outlet />
+        </main>
+      </div>
+
+      {/* Mobile bottom nav */}
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="เมนูด่วน">
+        {NAV.slice(0, 5).map((n) => (
+          <NavLink
+            key={n.to}
+            to={n.to}
+            end={n.to === '/'}
+            className={({ isActive }) => cn('flex flex-col items-center gap-0.5 py-2 text-[10px]', isActive ? 'text-accent' : 'text-muted')}
+          >
+            <n.icon className="h-5 w-5" />
+            {n.short}
+          </NavLink>
+        ))}
+      </nav>
+
+      <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
+    </div>
+  )
+}
