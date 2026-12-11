@@ -174,6 +174,11 @@ export function formatDate(d: LocalDate, style: 'short' | 'medium' | 'long' | 'w
   }
 }
 
+/** Full weekday name, e.g. "วันเสาร์". */
+export function weekdayLong(d: LocalDate) {
+  return isLocalDate(d) ? fmt({ weekday: 'long' }).format(parse(d)) : ''
+}
+
 export function formatMonth(d: LocalDate) {
   return fmt({ month: 'long', year: 'numeric' }).format(parse(d))
 }

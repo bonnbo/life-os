@@ -8,6 +8,7 @@ import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { CardSkeleton, EmptyState } from '@/components/ui/primitives'
 
 // Route-level code splitting: each module loads on first visit.
+const TodayPage = lazy(() => import('@/features/today/TodayPage').then((m) => ({ default: m.TodayPage })))
 const DashboardPage = lazy(() => import('@/features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })))
 const PlannerPage = lazy(() => import('@/features/tasks/PlannerPage').then((m) => ({ default: m.PlannerPage })))
 const HabitsPage = lazy(() => import('@/features/habits/HabitsPage').then((m) => ({ default: m.HabitsPage })))
@@ -41,7 +42,8 @@ export default function App() {
             <DialogProvider>
               <Routes>
                 <Route element={<Layout />}>
-                  <Route index element={<Page label="Dashboard"><DashboardPage /></Page>} />
+                  <Route index element={<Page label="Today"><TodayPage /></Page>} />
+                  <Route path="dashboard" element={<Page label="Dashboard"><DashboardPage /></Page>} />
                   <Route path="planner" element={<Page label="Planner"><PlannerPage /></Page>} />
                   <Route path="money" element={<Page label="Money"><MoneyPage /></Page>} />
                   <Route path="habits" element={<Page label="Habits"><HabitsPage /></Page>} />
