@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="th" class="dark">
+<html lang="th">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
@@ -8,12 +8,12 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="description" content="Personal Life OS — ระบบจัดการชีวิตส่วนตัว" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0b0d12" />
+    <meta name="theme-color" content="#efebe5" />
     <title>Personal Life OS</title>
     <script>
       // Apply saved theme before first paint to avoid a flash.
       try {
-        var t = localStorage.getItem('lifeos.theme') || 'dark';
+        var t = localStorage.getItem('lifeos.theme') || 'light';
         var dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.classList.toggle('dark', dark);
       } catch (e) {}

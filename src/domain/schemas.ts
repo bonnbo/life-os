@@ -270,7 +270,7 @@ export type DashboardWidgetId = (typeof DASHBOARD_WIDGETS)[number]
 export const SettingsSchema = z.object({
   id: z.literal('app'),
   userName: z.string().trim().max(40).default(''),
-  theme: z.enum(['dark', 'light', 'system']).default('dark'),
+  theme: z.enum(['dark', 'light', 'system']).default('light'),
   timeZone: z.string().default('UTC'),
   weekStartsOn: z.union([z.literal(0), z.literal(1)]).default(1),
   dashboard: z

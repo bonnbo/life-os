@@ -23,7 +23,7 @@ const Ctx = createContext<AppState | null>(null)
 function applyTheme(theme: Settings['theme']) {
   const dark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
   document.documentElement.classList.toggle('dark', dark)
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0a0c10' : '#f5f6f8')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#12110f' : '#efebe5')
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
