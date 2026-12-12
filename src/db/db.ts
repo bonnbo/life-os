@@ -22,7 +22,7 @@ import type {
   Task,
   WeeklyReview,
 } from '@/domain/schemas'
-import type { GroceryItem, Meal, SelfCareItem, SelfCareLog, Workout } from '@/domain/life'
+import type { GroceryItem, Meal, Page, SelfCareItem, SelfCareLog, Workout } from '@/domain/life'
 import type { Expense, ExpenseCategory, Income, RecurringExpense } from '@/domain/money'
 
 export interface Snapshot {
@@ -65,6 +65,7 @@ export class LifeDB extends Dexie {
   workouts!: EntityTable<Workout, 'id'>
   groceryItems!: EntityTable<GroceryItem, 'id'>
   meals!: EntityTable<Meal, 'id'>
+  pages!: EntityTable<Page, 'id'>
 
   constructor(name = 'personal-life-os') {
     super(name)
@@ -114,6 +115,8 @@ export class LifeDB extends Dexie {
       groceryItems: 'id, done',
       meals: 'id, &[date+slot], date',
     })
+    // v5: notebook pages
+    this.version(5).stores({ pages: 'id, updatedAt, pinned' })
   }
 }
 
@@ -143,5 +146,6 @@ export const DATA_TABLES = [
   'workouts',
   'groceryItems',
   'meals',
+  'pages',
 ] as const
 export type DataTable = (typeof DATA_TABLES)[number]

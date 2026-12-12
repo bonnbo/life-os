@@ -63,3 +63,13 @@ export const MealSchema = z.object({
   text: z.string().trim().min(1).max(120),
 })
 export type Meal = z.infer<typeof MealSchema>
+
+/* ---------------- Notebook ---------------- */
+export const PageSchema = z.object({
+  ...base,
+  title: z.string().trim().max(120).default(''),
+  /** sanitized HTML (see lib/sanitize.ts) */
+  html: z.string().max(500_000, 'หน้านี้ยาวเกินไป').default(''),
+  pinned: z.boolean().default(false),
+})
+export type Page = z.infer<typeof PageSchema>

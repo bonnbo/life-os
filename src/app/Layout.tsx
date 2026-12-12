@@ -4,6 +4,7 @@ import {
   Bell,
   Brain,
   CheckCheck,
+  ChevronDown,
   HeartPulse,
   Lightbulb,
   ListTodo,
@@ -70,6 +71,49 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
           )}
         </NavLink>
       ))}
+    </nav>
+  )
+}
+
+/** Desktop: pill tab bar of primary modules + “เพิ่มเติม” menu for the rest. */
+function TopNav() {
+  const { pathname } = useLocation()
+  const more = NAV.filter((n) => !n.primary)
+  const moreActive = more.some((n) => pathname === n.to || pathname.startsWith(`${n.to}/`))
+  const pillCls = (active: boolean) =>
+    cn('inline-flex h-8 items-center rounded-full px-3.5 text-sm whitespace-nowrap transition-colors', active ? 'bg-fg text-bg font-medium' : 'text-fg-2 hover:bg-surface-2 hover:text-fg')
+  return (
+    <nav aria-label="เมนูหลัก" className="hidden items-center gap-0.5 rounded-full bg-surface p-1 shadow-card ring-1 ring-border/60 xl:flex">
+      {NAV.filter((n) => n.primary).map((n) => (
+        <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => pillCls(isActive)}>
+          {n.label}
+        </NavLink>
+      ))}
+      <Popover
+        trigger={({ toggle, open }) => (
+          <button onClick={toggle} aria-expanded={open} aria-haspopup="menu" className={cn(pillCls(moreActive), 'gap-1')}>
+            เพิ่มเติม <ChevronDown className="h-3.5 w-3.5" />
+          </button>
+        )}
+        className="w-56 p-1.5"
+      >
+        {(close) => (
+          <div role="menu">
+            {more.map((n) => (
+              <NavLink
+                key={n.to}
+                to={n.to}
+                role="menuitem"
+                onClick={close}
+                className={({ isActive }) => cn('flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm', isActive ? 'bg-surface-2 font-medium text-fg' : 'text-fg-2 hover:bg-surface-2 hover:text-fg')}
+              >
+                <n.icon className="h-4 w-4 text-muted" />
+                {n.label}
+              </NavLink>
+            ))}
+          </div>
+        )}
+      </Popover>
     </nav>
   )
 }
@@ -254,18 +298,9 @@ export function Layout() {
 
   return (
     <div className="flex min-h-full">
-      {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-6 border-r border-border bg-surface/60 px-3 py-5 lg:flex">
-        <Brand />
-        <SidebarNav />
-        <div className="mt-auto rounded-xl border border-border bg-surface-2/60 p-3 text-xs text-muted">
-          🔒 ข้อมูลเก็บในเบราว์เซอร์ของคุณเท่านั้น
-        </div>
-      </aside>
-
       {/* Mobile drawer */}
       {mobileNav && (
-        <div className="fixed inset-0 z-40 lg:hidden">
+        <div className="fixed inset-0 z-40 xl:hidden">
           <div className="animate-fade-in absolute inset-0 bg-black/50" onClick={() => setMobileNav(false)} />
           <aside className="animate-pop-in absolute inset-y-0 left-0 flex w-72 flex-col gap-6 border-r border-border bg-surface px-3 py-5">
             <div className="flex items-center justify-between">
@@ -280,22 +315,27 @@ export function Layout() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-border bg-bg/80 backdrop-blur-md">
-          <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:px-6">
-            <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobileNav(true)} aria-label="เปิดเมนู">
+        <header className="sticky top-0 z-30 bg-bg/85 backdrop-blur-md">
+          <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:px-6">
+            <Button variant="ghost" size="icon" className="xl:hidden" onClick={() => setMobileNav(true)} aria-label="เปิดเมนู">
               <Menu className="h-5 w-5" />
             </Button>
+            <NavLink to="/" className="mr-1 hidden h-9 w-9 shrink-0 place-items-center rounded-full bg-fg text-bg xl:grid" aria-label="Life OS – วันนี้">
+              <CheckCheck className="h-4 w-4" strokeWidth={2.5} />
+            </NavLink>
+            <TopNav />
             <button
               onClick={() => setSearchOpen(true)}
-              className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm text-muted transition-colors hover:border-border-strong sm:max-w-sm"
+              className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-full border border-border bg-surface px-3 text-sm text-muted transition-colors hover:border-border-strong sm:max-w-sm xl:w-9 xl:flex-none xl:justify-center xl:px-0"
               aria-label="ค้นหา (Ctrl+K)"
+              title="ค้นหา (Ctrl+K)"
             >
               <Search className="h-4 w-4 shrink-0" />
-              <span className="truncate">ค้นหา…</span>
-              <kbd className="ml-auto hidden rounded border border-border px-1.5 text-[10px] sm:inline">Ctrl K</kbd>
+              <span className="truncate xl:hidden">ค้นหา…</span>
+              <kbd className="ml-auto hidden rounded border border-border px-1.5 text-[10px] sm:inline xl:hidden">Ctrl K</kbd>
             </button>
             <div className="ml-auto flex items-center gap-1">
-              <span className="mr-2 hidden text-xs text-muted xl:inline">{formatDate(today, 'long')}</span>
+              <span className="mr-2 hidden text-xs text-muted 2xl:inline">{formatDate(today, 'long')}</span>
               <ThemeToggle />
               <NotificationCenter />
               <QuickAdd />
@@ -309,7 +349,7 @@ export function Layout() {
 
       {/* Mobile bottom nav */}
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="เมนูด่วน">
-        {NAV.slice(0, 5).map((n) => (
+        {NAV.filter((n) => n.mobile).map((n) => (
           <NavLink
             key={n.to}
             to={n.to}

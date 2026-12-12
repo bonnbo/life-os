@@ -151,3 +151,17 @@ input[type='time']::-webkit-calendar-picker-indicator {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Notebook editor content ---------- */
+.notebook-body { font-size: 16px; line-height: 1.75; }
+.notebook-body:empty::before { content: attr(data-placeholder); color: var(--muted); opacity: 0.6; }
+.notebook-body h1 { font-size: 1.6rem; font-weight: 600; margin: 1.2em 0 0.4em; line-height: 1.25; }
+.notebook-body h2 { font-size: 1.25rem; font-weight: 600; margin: 1em 0 0.3em; }
+.notebook-body h3 { font-size: 1.05rem; font-weight: 600; margin: 0.8em 0 0.2em; }
+.notebook-body p, .notebook-body div { margin: 0.3em 0; }
+.notebook-body ul { list-style: disc; padding-left: 1.5em; margin: 0.4em 0; }
+.notebook-body ol { list-style: decimal; padding-left: 1.5em; margin: 0.4em 0; }
+.notebook-body blockquote { border-left: 3px solid var(--border-strong); padding-left: 1em; color: var(--fg-2); margin: 0.6em 0; }
+.notebook-body hr { border: 0; border-top: 1px solid var(--border); margin: 1.2em 0; }
+.notebook-body mark { background: #f6dfa4; color: inherit; border-radius: 3px; padding: 0 2px; }
+.dark .notebook-body mark { background: #6b5a24; }

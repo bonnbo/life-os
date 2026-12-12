@@ -3,14 +3,17 @@ import { db } from '@/db/db'
 import {
   GroceryItemSchema,
   MealSchema,
+  PageSchema,
   SelfCareItemSchema,
   SelfCareLogSchema,
   WorkoutSchema,
   type GroceryItem,
   type MealSlot,
+  type Page,
   type SelfCareItem,
   type Workout,
 } from '@/domain/life'
+import { sanitizeHtml } from '@/lib/sanitize'
 import { buildEntity, mergeEntity, NotFoundError } from './core'
 
 /* ---------------- Self-care ---------------- */
@@ -109,4 +112,23 @@ export async function setMeal(date: string, slot: MealSlot, text: string) {
     if (existing) await db.meals.put(mergeEntity(MealSchema, existing, { text: t }))
     else await db.meals.add(buildEntity(MealSchema, { date, slot, text: t }))
   })
+}
+
+/* ---------------- Notebook ---------------- */
+export async function createPage(input: Partial<Pick<Page, 'title' | 'html'>> = {}) {
+  const p = buildEntity(PageSchema, { ...input, html: sanitizeHtml(input.html ?? '') })
+  await db.pages.add(p)
+  return p
+}
+
+export async function updatePage(id: string, patch: Partial<Pick<Page, 'title' | 'html' | 'pinned'>>) {
+  const prev = await db.pages.get(id)
+  if (!prev) throw new NotFoundError('หน้า')
+  const next = mergeEntity(PageSchema, prev, patch.html === undefined ? patch : { ...patch, html: sanitizeHtml(patch.html) })
+  await db.pages.put(next)
+  return next
+}
+
+export async function deletePage(id: string) {
+  await db.pages.delete(id)
 }

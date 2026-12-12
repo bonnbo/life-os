@@ -11,7 +11,7 @@ import { upsertHealthLog } from './health'
 import { createNote } from './notes'
 import { createTask } from './tasks'
 import { createRecurrence } from './recurrences'
-import { createGrocery, createSelfCareItem, createWorkout, setMeal, toggleSelfCare } from './life'
+import { createGrocery, createPage, createSelfCareItem, createWorkout, setMeal, toggleSelfCare } from './life'
 
 function rng(seed: number) {
   return () => {
@@ -174,4 +174,11 @@ export async function loadSampleData() {
       if (r() < 0.75) await setMeal(d(i), slot, menu[slot][Math.floor(r() * 4)])
     }
   }
+
+  // Notebook pages
+  await createPage({
+    title: 'บันทึกประชุมวางแผนการผลิตประจำสัปดาห์',
+    html: '<h2>สรุป</h2><ul><li>ยอดผลิตสัปดาห์ก่อน <b>96%</b> ของแผน</li><li>วัตถุดิบ A ต่ำกว่า Safety Stock — <mark>ต้องเปิด PO ภายในวันพุธ</mark></li></ul><h2>Action items</h2><ol><li>อัปเดต MPS สัปดาห์หน้า</li><li>คุยกับจัดซื้อเรื่อง Lead time ใหม่</li></ol>',
+  })
+  await createPage({ title: 'ไอเดียปรับปรุง Dashboard คลังสินค้า', html: '<p>เพิ่มกราฟ <i>Days of Supply</i> แยกตามกลุ่มสินค้า และแจ้งเตือนเมื่อสินค้าคงคลังต่ำกว่าจุดสั่งซื้อ</p><blockquote>เริ่มจากสินค้า Top 20 ก่อน</blockquote>' })
 }

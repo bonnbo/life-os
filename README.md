@@ -63,6 +63,14 @@ src/
 - หน้า Today ดึง Fitness และ Self-care มาแสดงในการ์ดหมวด และนับ Self-care ใน % ของวัน
 - ฐานข้อมูล v4: `selfCareItems`, `selfCareLogs`, `workouts`, `groceryItems`, `meals` (อยู่ใน backup/import ด้วย)
 
+## Calendar · Notebook · Money · เมนูด้านบน
+
+- **Calendar** (`features/calendar/`): ปฏิทินรายเดือนแบบเต็มจอ แสดงงานตามความสำคัญ, วันออกกำลัง, วันครบกำหนดเป้าหมาย คลิกวันเพื่อเพิ่มงาน + ไฮไลต์และสรุปเดือน
+- **Notebook** (`features/notebook/`): หน้าโน้ตแบบ rich text (หัวข้อ, ตัวหนา/เอียง, ไฮไลต์, list, quote) บันทึกอัตโนมัติ ปักหมุดได้ HTML ผ่าน `lib/sanitize.ts` (allow-list) ทุกครั้งก่อนบันทึก/แสดง
+- **Money**: การ์ด hero "เหลือใช้เดือนนี้" พร้อมแถบสัดส่วนตามหมวด
+- จอกว้าง (xl+) ใช้เมนูแท็บแนวนอนด้านบน + เมนู "เพิ่มเติม" แทน sidebar
+- ฐานข้อมูล v5: `pages`
+
 ## เฟส 2
 
 - **งานประจำ** (`services/recurrences.ts`, `lib/recurrence.ts`): ทุกวัน / จันทร์–ศุกร์ / รายสัปดาห์ (เลือกวัน, ทุก N สัปดาห์) / รายเดือน

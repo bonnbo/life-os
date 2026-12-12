@@ -27,7 +27,7 @@ import { getTimeZone, nowISO, today } from '@/lib/date'
 import { uid } from '@/lib/utils'
 import { materializeAll } from './recurrences'
 import { generateRecurringExpenses } from './money'
-import { GroceryItemSchema, MealSchema, SelfCareItemSchema, SelfCareLogSchema, WorkoutSchema } from '@/domain/life'
+import { GroceryItemSchema, MealSchema, PageSchema, SelfCareItemSchema, SelfCareLogSchema, WorkoutSchema } from '@/domain/life'
 import { ExpenseCategorySchema, ExpenseSchema, IncomeSchema, RecurringExpenseSchema } from '@/domain/money'
 
 export const BUNDLE_APP = 'personal-life-os'
@@ -56,6 +56,7 @@ const TABLE_SCHEMAS: Record<DataTable, z.ZodType> = {
   workouts: WorkoutSchema,
   groceryItems: GroceryItemSchema,
   meals: MealSchema,
+  pages: PageSchema,
 }
 
 /** Natural unique keys (besides id) that must not collide on merge. */

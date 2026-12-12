@@ -52,6 +52,7 @@ const TABLE_LABEL: Record<DataTable, string> = {
   workouts: 'การออกกำลังกาย',
   groceryItems: 'รายการซื้อของ',
   meals: 'แผนมื้ออาหาร',
+  pages: 'สมุดโน้ต (Notebook)',
 }
 
 function Section({ id, title, description, icon, children }: { id?: string; title: string; description?: string; icon: React.ReactNode; children: React.ReactNode }) {

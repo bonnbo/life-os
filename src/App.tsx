@@ -13,6 +13,8 @@ const WorkPage = lazy(() => import('@/features/work/WorkPage').then((m) => ({ de
 const SelfCarePage = lazy(() => import('@/features/selfcare/SelfCarePage').then((m) => ({ default: m.SelfCarePage })))
 const FitnessPage = lazy(() => import('@/features/fitness/FitnessPage').then((m) => ({ default: m.FitnessPage })))
 const GroceriesPage = lazy(() => import('@/features/groceries/GroceriesPage').then((m) => ({ default: m.GroceriesPage })))
+const CalendarPage = lazy(() => import('@/features/calendar/CalendarPage').then((m) => ({ default: m.CalendarPage })))
+const NotebookPage = lazy(() => import('@/features/notebook/NotebookPage').then((m) => ({ default: m.NotebookPage })))
 const DashboardPage = lazy(() => import('@/features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })))
 const PlannerPage = lazy(() => import('@/features/tasks/PlannerPage').then((m) => ({ default: m.PlannerPage })))
 const HabitsPage = lazy(() => import('@/features/habits/HabitsPage').then((m) => ({ default: m.HabitsPage })))
@@ -51,6 +53,8 @@ export default function App() {
                   <Route path="selfcare" element={<Page label="Self-care"><SelfCarePage /></Page>} />
                   <Route path="fitness" element={<Page label="Fitness"><FitnessPage /></Page>} />
                   <Route path="groceries" element={<Page label="Groceries"><GroceriesPage /></Page>} />
+                  <Route path="calendar" element={<Page label="Calendar"><CalendarPage /></Page>} />
+                  <Route path="notebook" element={<Page label="Notebook"><NotebookPage /></Page>} />
                   <Route path="dashboard" element={<Page label="Dashboard"><DashboardPage /></Page>} />
                   <Route path="planner" element={<Page label="Planner"><PlannerPage /></Page>} />
                   <Route path="money" element={<Page label="Money"><MoneyPage /></Page>} />
