@@ -35,6 +35,14 @@ export interface Snapshot {
 }
 
 /** Device notifications already shown (dedupe; not exported). */
+/** A row deleted on this device – synced so other devices delete it too. */
+export interface Tombstone {
+  id: string // `${table}:${rowId}`
+  table: string
+  rowId: string
+  deletedAt: string
+}
+
 export interface ReminderLog {
   id: string
   sentAt: string
@@ -66,6 +74,7 @@ export class LifeDB extends Dexie {
   groceryItems!: EntityTable<GroceryItem, 'id'>
   meals!: EntityTable<Meal, 'id'>
   pages!: EntityTable<Page, 'id'>
+  tombstones!: EntityTable<Tombstone, 'id'>
 
   constructor(name = 'personal-life-os') {
     super(name)
@@ -117,6 +126,8 @@ export class LifeDB extends Dexie {
     })
     // v5: notebook pages
     this.version(5).stores({ pages: 'id, updatedAt, pinned' })
+    // v6: deletions log for Google Drive sync
+    this.version(6).stores({ tombstones: 'id, deletedAt' })
   }
 }
 

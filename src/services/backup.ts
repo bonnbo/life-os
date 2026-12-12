@@ -33,7 +33,7 @@ import { ExpenseCategorySchema, ExpenseSchema, IncomeSchema, RecurringExpenseSch
 export const BUNDLE_APP = 'personal-life-os'
 export const BUNDLE_VERSION = 1
 
-const TABLE_SCHEMAS: Record<DataTable, z.ZodType> = {
+export const TABLE_SCHEMAS: Record<DataTable, z.ZodType> = {
   tasks: TaskSchema,
   recurrences: RecurrenceSchema,
   habits: HabitSchema,
@@ -60,7 +60,7 @@ const TABLE_SCHEMAS: Record<DataTable, z.ZodType> = {
 }
 
 /** Natural unique keys (besides id) that must not collide on merge. */
-const UNIQUE_KEYS: Partial<Record<DataTable, (row: Record<string, unknown>) => string>> = {
+export const UNIQUE_KEYS: Partial<Record<DataTable, (row: Record<string, unknown>) => string>> = {
   habitLogs: (r) => `${r.habitId}|${r.date}`,
   healthLogs: (r) => String(r.date),
   weeklyReviews: (r) => String(r.weekStart),

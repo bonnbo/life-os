@@ -5,6 +5,8 @@ import {
   Brain,
   CheckCheck,
   ChevronDown,
+  Cloud,
+  CloudAlert,
   HeartPulse,
   Lightbulb,
   ListTodo,
@@ -12,6 +14,7 @@ import {
   Monitor,
   Moon,
   Plus,
+  RefreshCw,
   Repeat,
   Search,
   Sun,
@@ -31,7 +34,8 @@ import { useDeviceReminders } from '@/features/notifications/useDeviceReminders'
 import { applyUpdate, dismissUpdate, usePwa } from '@/pwa/pwa'
 import { updateSettings } from '@/services/settings'
 import { formatDate } from '@/lib/date'
-import { cn } from '@/lib/utils'
+import { cn, errorMessage } from '@/lib/utils'
+import { syncNow, useSync } from '@/sync/sync'
 
 function Brand() {
   return (
@@ -115,6 +119,29 @@ function TopNav() {
         )}
       </Popover>
     </nav>
+  )
+}
+
+function SyncButton() {
+  const sync = useSync()
+  const toast = useToast()
+  if (!sync.enabled) return null
+  const warn = sync.status === 'needs-auth' || sync.status === 'error'
+  const label =
+    sync.status === 'syncing' ? 'กำลังซิงค์…' : sync.status === 'needs-auth' ? 'แตะเพื่อต่ออายุการซิงค์' : sync.status === 'error' ? `ซิงค์ไม่สำเร็จ: ${sync.error ?? ''}` : 'ซิงค์ Google Drive แล้ว (แตะเพื่อซิงค์)'
+  const Icon = sync.status === 'syncing' ? RefreshCw : warn ? CloudAlert : Cloud
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      className="relative"
+      aria-label={label}
+      title={label}
+      onClick={() => syncNow({ force: true }).then(() => toast.success('ซิงค์แล้ว'), (e) => toast.error(errorMessage(e)))}
+    >
+      <Icon className={cn('h-4 w-4', sync.status === 'syncing' && 'animate-spin', warn && 'text-warning')} />
+      {warn && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-warning" />}
+    </Button>
   )
 }
 
@@ -336,6 +363,7 @@ export function Layout() {
             </button>
             <div className="ml-auto flex items-center gap-1">
               <span className="mr-2 hidden text-xs text-muted 2xl:inline">{formatDate(today, 'long')}</span>
+              <SyncButton />
               <ThemeToggle />
               <NotificationCenter />
               <QuickAdd />

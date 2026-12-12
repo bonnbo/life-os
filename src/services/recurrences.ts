@@ -33,6 +33,8 @@ export async function materialize(ruleId: string, ref: string = todayFn()): Prom
       .filter((d) => !existing.has(d))
       .map((d) =>
         buildEntity(TaskSchema, {
+          // deterministic id → the same instance generated on two synced devices is one row
+          id: `${r.id}~${d}`,
           title: r.title,
           notes: r.notes,
           priority: r.priority,

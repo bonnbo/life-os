@@ -71,6 +71,16 @@ src/
 - จอกว้าง (xl+) ใช้เมนูแท็บแนวนอนด้านบน + เมนู "เพิ่มเติม" แทน sidebar
 - ฐานข้อมูล v5: `pages`
 
+## ซิงค์ระหว่างเครื่อง (Google Drive)
+
+- โค้ดอยู่ใน `src/sync/`: `google.ts` (Google Identity Services + Drive API), `merge.ts` (กติการวมข้อมูล, มีเทสต์), `sync.ts` (ตัวสั่งงาน + สถานะ)
+- เก็บไฟล์ `lifeos-sync.json` ไว้ในโฟลเดอร์ซ่อน `appDataFolder` ของ Drive ผู้ใช้ (scope `drive.appdata`) ไม่มี backend
+- รวมข้อมูลตาม id + natural key (เช่น habit log ต่อวัน, งานประจำ `seriesId|seriesDate`), อันที่ `updatedAt` ใหม่กว่าชนะ
+- การลบถูกบันทึกเป็น tombstone (ตาราง `tombstones`, db v6) เก็บ 90 วัน เพื่อไม่ให้ข้อมูลที่ลบแล้วเด้งกลับ
+- ไม่ซิงค์: settings, notificationState, aiInsights (แยกตามเครื่อง)
+- Client ID: ตั้งด้วย `VITE_GOOGLE_CLIENT_ID` ตอน build หรือใส่ในหน้า Settings → ตั้งค่าขั้นสูง
+- Google Cloud: เปิด Drive API, OAuth client แบบ Web application, Authorized JavaScript origin = origin ของเว็บ (เช่น `https://<user>.github.io`)
+
 ## เฟส 2
 
 - **งานประจำ** (`services/recurrences.ts`, `lib/recurrence.ts`): ทุกวัน / จันทร์–ศุกร์ / รายสัปดาห์ (เลือกวัน, ทุก N สัปดาห์) / รายเดือน

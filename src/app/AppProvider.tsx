@@ -9,6 +9,7 @@ import { ensureMoneySeed, generateRecurringExpenses } from '@/services/money'
 import { defaultSettings, loadSettings, normalizeSettings } from '@/services/settings'
 import { setTimeZone, today } from '@/lib/date'
 import { errorMessage } from '@/lib/utils'
+import { startSync } from '@/sync/sync'
 
 interface AppState {
   settings: Settings
@@ -42,6 +43,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         await ensureMoneySeed().catch((e) => console.warn('money seed failed', e))
         await generateRecurringExpenses().catch((e) => console.warn('fixed expense generation failed', e))
         if (!cancelled) setReady(true)
+        startSync()
         autoSnapshotIfDue().catch((e) => console.warn('auto snapshot failed', e))
       } catch (e) {
         if (!cancelled) setFatal(errorMessage(e))

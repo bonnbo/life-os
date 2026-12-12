@@ -11,6 +11,7 @@ import { useConfirm, useToast } from '@/components/feedback'
 import { createSnapshot, deleteSnapshot, exportBundle, importBundle, markBackedUp, parseBundle, resetAllData, restoreSnapshot, toCSV, type ParsedBundle } from '@/services/backup'
 import { loadSampleData } from '@/services/sample'
 import { AppSection } from './AppSection'
+import { SyncSection } from './SyncSection'
 import { updateSettings } from '@/services/settings'
 import { listProviders, getProvider } from '@/ai'
 import { formatDateTime, today } from '@/lib/date'
@@ -70,7 +71,7 @@ export function SettingsPage() {
   const save = (patch: Partial<Settings>, msg = 'บันทึกการตั้งค่าแล้ว') => updateSettings(patch).then(() => toast.success(msg), toast.error)
 
   useEffect(() => {
-    const m = location.hash.match(/#(backup|app)$/)
+    const m = location.hash.match(/#(backup|app|sync)$/)
     if (m) document.getElementById(m[1])?.scrollIntoView({ behavior: 'smooth' })
   }, [])
 
@@ -82,6 +83,7 @@ export function SettingsPage() {
         <AppSection settings={settings} />
         <DashboardSection settings={settings} save={save} />
         <CategoriesSection settings={settings} save={save} />
+        <SyncSection />
         <BackupSection />
         <AISection />
         <DangerSection />

@@ -38,7 +38,7 @@ export async function ensureMoneySeed() {
     const s = SettingsSchema.parse(raw ?? { id: 'app' })
     if (s.money.seeded) return
     if ((await db.expenseCategories.count()) === 0) {
-      await db.expenseCategories.bulkAdd(SEED_CATEGORIES.map((c, i) => buildEntity(ExpenseCategorySchema, { name: c.name, icon: c.icon, monthlyBudget: 0, order: i })))
+      await db.expenseCategories.bulkAdd(SEED_CATEGORIES.map((c, i) => buildEntity(ExpenseCategorySchema, { id: `seed-cat-${i}`, name: c.name, icon: c.icon, monthlyBudget: 0, order: i })))
     }
     await db.settings.put({ ...(raw ?? s), money: { ...s.money, seeded: true } } as typeof s)
   })
