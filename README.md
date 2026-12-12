@@ -54,6 +54,15 @@ src/
 แถบสัปดาห์พร้อมวงแหวนความคืบหน้ารายวัน (กดเลือกวันได้), การ์ดตามหมวดงาน, ตารางเวลา, Trackers (นิสัย + หยดน้ำสำหรับนิสัยแบบนับจำนวน),
 กำลังจะมาถึง, Reminders (งานที่ไม่มีวันที่) และสุขภาพ · Dashboard เดิมย้ายไปที่ `/dashboard` · ตัวคำนวณอยู่ใน `todayStats.ts` (มี test)
 
+## Work · Self-care · Fitness · Groceries
+
+- **Work** (`features/work/`): agenda ของหมวด "งาน" รายวัน + เพิ่มงานเร็วพร้อมเลือกความสำคัญ, งานค้าง (Carried over) ย้ายมาวันนี้ทีละงาน/ทั้งหมด, 7 วันข้างหน้า, งานที่ไม่มีวันที่
+- **Self-care** (`features/selfcare/`): รูทีนแยกกลุ่ม (ผิวเช้า/ก่อนนอน/…) ติ๊กรายวัน + จุดย้อนหลัง 7 วัน
+- **Fitness** (`features/fitness/`): บันทึกการออกกำลัง (ประเภท/นาที/ระยะ/ความหนัก), กราฟรายวันของสัปดาห์, ปฏิทิน Training days
+- **Groceries & Meals** (`features/groceries/`): รายการซื้อของแยกหมวด + แผนมื้อเช้า/กลางวัน/เย็นทั้งสัปดาห์
+- หน้า Today ดึง Fitness และ Self-care มาแสดงในการ์ดหมวด และนับ Self-care ใน % ของวัน
+- ฐานข้อมูล v4: `selfCareItems`, `selfCareLogs`, `workouts`, `groceryItems`, `meals` (อยู่ใน backup/import ด้วย)
+
 ## เฟส 2
 
 - **งานประจำ** (`services/recurrences.ts`, `lib/recurrence.ts`): ทุกวัน / จันทร์–ศุกร์ / รายสัปดาห์ (เลือกวัน, ทุก N สัปดาห์) / รายเดือน

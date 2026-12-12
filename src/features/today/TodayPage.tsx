@@ -1,24 +1,21 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowRight, Check, ChevronLeft, ChevronRight, Droplet, Plus } from 'lucide-react'
+import { ArrowRight, ChevronLeft, ChevronRight, Droplet } from 'lucide-react'
 import { db } from '@/db/db'
 import type { Habit, HealthLog, Task } from '@/domain/schemas'
 import { useApp } from '@/app/AppProvider'
 import { useDialogs } from '@/app/DialogProvider'
 import { useToast } from '@/components/feedback'
 import { CardSkeleton } from '@/components/ui/primitives'
+import { Panel, softCard, SoftBar, STONE, Tick } from '@/components/ui/soft'
 import { useTaskActions } from '@/features/tasks/TaskItem'
 import { habitCount, isHabitDone, isHabitScheduled, logIndex } from '@/lib/analytics'
 import { addDays, eachDay, formatDate, startOfWeek, weekdayLong, type LocalDate } from '@/lib/date'
 import { cn } from '@/lib/utils'
 import { checkInHabit } from '@/services/habits'
-import { dayProgress, groupByCategory, type DayProgress } from './todayStats'
+import { areaCards, dayProgress, selfCareStats, type AreaCardData, type DayProgress } from './todayStats'
 
-/* Warm "stone" palette used by the hero, the bars and the legend. */
-const STONE = ['#7fae86', '#e89aa0', '#ef8a3c', '#d8cbb8'] as const
-
-const card = 'rounded-[28px] bg-surface shadow-card ring-1 ring-border/60'
 
 export function TodayPage() {
   const { today, settings } = useApp()
@@ -33,8 +30,13 @@ export function TodayPage() {
       db.habitLogs.where('date').between(weekStart, addDays(weekStart, 6), true, true).toArray(),
       db.healthLogs.where('date').between(weekStart, addDays(weekStart, 6), true, true).toArray(),
     ])
-    const undated = await db.tasks.filter((t) => !t.date && t.status !== 'completed').toArray()
-    return { tasks, habits, logs, health, undated }
+    const [undated, careItems, careLogs, workouts] = await Promise.all([
+      db.tasks.filter((t) => !t.date && t.status !== 'completed').toArray(),
+      db.selfCareItems.orderBy('order').filter((i) => !i.archived).toArray(),
+      db.selfCareLogs.where('date').between(weekStart, addDays(weekStart, 6), true, true).toArray(),
+      db.workouts.where('date').between(weekStart, addDays(weekStart, 6), true, true).toArray(),
+    ])
+    return { tasks, habits, logs, health, undated, careItems, careLogs, workouts }
   }, [weekStart])
 
   const idx = useMemo(() => logIndex(data?.logs ?? []), [data?.logs])
@@ -48,15 +50,21 @@ export function TodayPage() {
       data.habits,
       idx,
       data.health.find((h) => h.date === d),
+      selfCareStats(data.careItems, data.careLogs, d),
     )
   const p = progressOf(selected)
   const dayTasks = data.tasks.filter((t) => t.date === selected)
+  const cards = areaCards({
+    tasks: dayTasks,
+    workouts: data.workouts.filter((w) => w.date === selected),
+    care: selfCareStats(data.careItems, data.careLogs, selected),
+  })
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
       <Hero date={selected} today={today} progress={p} />
       <WeekStrip days={weekDays} selected={selected} today={today} onSelect={setSelected} progressOf={progressOf} />
-      <CategoryCards tasks={dayTasks} date={selected} />
+      <CategoryCards cards={cards} date={selected} />
       <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr_0.9fr]">
         <Schedule tasks={dayTasks} date={selected} />
         <Trackers habits={data.habits} idx={idx} date={selected} />
@@ -76,7 +84,7 @@ function Hero({ date, today, progress }: { date: LocalDate; today: LocalDate; pr
   const pct = progress.total ? Math.round((progress.done / progress.total) * 100) : 0
   const weekday = weekdayLong(date)
   return (
-    <section className={cn(card, 'grid items-center gap-6 p-6 sm:p-8 md:grid-cols-[1fr_auto_minmax(220px,300px)]')}>
+    <section className={cn(softCard, 'grid items-center gap-6 p-6 sm:p-8 md:grid-cols-[1fr_auto_minmax(220px,300px)]')}>
       <div>
         <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">{weekday}</h1>
         <p className="mt-2 text-sm text-muted">
@@ -229,12 +237,11 @@ function WeekStrip({
 
 /* ---------------- Category cards ---------------- */
 
-function CategoryCards({ tasks, date }: { tasks: Task[]; date: LocalDate }) {
+function CategoryCards({ cards, date }: { cards: AreaCardData[]; date: LocalDate }) {
   const dialogs = useDialogs()
-  const groups = groupByCategory(tasks).slice(0, 3)
-  if (groups.length === 0)
+  if (cards.length === 0)
     return (
-      <section className={cn(card, 'flex items-center justify-between gap-3 p-6 text-sm text-muted')}>
+      <section className={cn(softCard, 'flex items-center justify-between gap-3 p-6 text-sm text-muted')}>
         ยังไม่มีงานในวันนี้
         <button className="rounded-full bg-fg px-4 py-1.5 text-xs font-medium text-bg" onClick={() => dialogs.openTask({ date })}>
           + เพิ่มงาน
@@ -244,35 +251,33 @@ function CategoryCards({ tasks, date }: { tasks: Task[]; date: LocalDate }) {
   return (
     <section
       className={cn(
-        card,
+        softCard,
         'grid divide-y divide-border/70 md:divide-x md:divide-y-0',
-        ['', 'md:grid-cols-1', 'md:grid-cols-2', 'md:grid-cols-3'][groups.length],
+        ['', 'md:grid-cols-1', 'md:grid-cols-2', 'md:grid-cols-3'][cards.length],
       )}
     >
-      {groups.map((g, i) => {
-        const pct = Math.round((g.done / g.tasks.length) * 100)
+      {cards.map((c, i) => {
+        const pct = Math.round(c.value * 100)
         return (
-          <div key={g.name} className="flex flex-col p-5">
+          <div key={c.key} className="flex flex-col p-5">
             <div className="flex items-baseline justify-between">
-              <h3 className="font-semibold">{g.name}</h3>
+              <h3 className="font-semibold">{c.title}</h3>
               <span className="text-2xl font-semibold tabular-nums">{pct}%</span>
             </div>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-3">
-              <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${pct}%`, background: STONE[[2, 1, 0][i]] }} />
+            <div className="mt-2">
+              <SoftBar value={c.value} color={STONE[[2, 0, 1][i]]} />
             </div>
-            <p className="mt-2 text-xs text-muted">
-              เสร็จ {g.done} จาก {g.tasks.length}
-            </p>
+            <p className="mt-2 text-xs text-muted">{c.sub}</p>
             <ul className="mt-2 flex-1 space-y-1 text-sm">
-              {g.tasks.slice(0, 4).map((t) => (
-                <li key={t.id} className={cn('flex items-center gap-2', t.status === 'completed' && 'text-muted line-through')}>
+              {c.lines.slice(0, 4).map((l) => (
+                <li key={l.id} className={cn('flex items-center gap-2', l.done && 'text-muted line-through')}>
                   <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-fg/40" />
-                  <span className="truncate">{t.title}</span>
-                  {t.startTime && <span className="ml-auto shrink-0 text-xs text-muted">{t.startTime}</span>}
+                  <span className="truncate">{l.text}</span>
+                  {l.right && <span className="ml-auto shrink-0 text-xs text-muted no-underline">{l.right}</span>}
                 </li>
               ))}
             </ul>
-            <Link to="/planner?view=day" className="mt-3 inline-flex items-center gap-1 text-xs text-muted hover:text-fg">
+            <Link to={c.to} className="mt-3 inline-flex items-center gap-1 text-xs text-muted hover:text-fg">
               เปิด <ArrowRight className="h-3 w-3" />
             </Link>
           </div>
@@ -283,40 +288,6 @@ function CategoryCards({ tasks, date }: { tasks: Task[]; date: LocalDate }) {
 }
 
 /* ---------------- Panels ---------------- */
-
-function Panel({ title, count, onAdd, children, action }: { title: string; count?: string; onAdd?: () => void; children: React.ReactNode; action?: React.ReactNode }) {
-  return (
-    <section className={cn(card, 'p-5')}>
-      <header className="mb-3 flex items-center gap-2">
-        <h2 className="flex-1 font-semibold">{title}</h2>
-        {count && <span className="text-xs text-muted tabular-nums">{count}</span>}
-        {action}
-        {onAdd && (
-          <button onClick={onAdd} className="grid h-7 w-7 place-items-center rounded-full bg-fg text-bg" aria-label={`เพิ่มใน ${title}`}>
-            <Plus className="h-4 w-4" />
-          </button>
-        )}
-      </header>
-      {children}
-    </section>
-  )
-}
-
-function Tick({ done, onClick, label }: { done: boolean; onClick: () => void; label: string }) {
-  return (
-    <button
-      onClick={onClick}
-      aria-pressed={done}
-      aria-label={label}
-      className={cn(
-        'grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 transition-colors',
-        done ? 'border-[#7fae86] bg-[#7fae86] text-white' : 'border-border-strong hover:border-fg/50',
-      )}
-    >
-      {done && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
-    </button>
-  )
-}
 
 function Schedule({ tasks, date }: { tasks: Task[]; date: LocalDate }) {
   const dialogs = useDialogs()

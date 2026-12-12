@@ -11,6 +11,7 @@ import { upsertHealthLog } from './health'
 import { createNote } from './notes'
 import { createTask } from './tasks'
 import { createRecurrence } from './recurrences'
+import { createGrocery, createSelfCareItem, createWorkout, setMeal, toggleSelfCare } from './life'
 
 function rng(seed: number) {
   return () => {
@@ -126,4 +127,51 @@ export async function loadSampleData() {
   await createNote({ type: 'knowledge', title: 'หลัก 5 ข้อของ S&OP', content: '1. Demand review\n2. Supply review\n3. Pre-S&OP\n4. Executive S&OP\n5. ติดตามผล', tags: ['planning', 's&op'], category: 'การทำงาน' })
   await createNote({ type: 'note', title: 'ไอเดียของขวัญวันเกิดแม่', content: 'กระเป๋าผ้า / ทริปทะเลสั้นๆ', tags: ['ครอบครัว'], category: 'ส่วนตัว' })
   await createNote({ type: 'learning', title: '', content: 'การจดงานที่ต้องทำก่อนนอนช่วยให้เช้าเริ่มงานได้เร็วขึ้น', tags: ['productivity'], date: d(-1) })
+
+  // Self-care routines + 14 days of check-ins
+  const care: [string, string, string?][] = [
+    ['ผิวตอนเช้า', 'ล้างหน้า'],
+    ['ผิวตอนเช้า', 'เซรั่มวิตามินซี'],
+    ['ผิวตอนเช้า', 'กันแดด', 'ทาซ้ำตอนบ่ายถ้าออกแดด'],
+    ['ผิวก่อนนอน', 'คลีนซิ่ง'],
+    ['ผิวก่อนนอน', 'ล้างหน้า'],
+    ['ผิวก่อนนอน', 'ครีมบำรุงกลางคืน'],
+    ['ร่างกาย', 'ยืดเหยียด 5 นาที'],
+  ]
+  const careItems = []
+  for (const [group, name, note] of care) careItems.push(await createSelfCareItem({ group, name, note }))
+  for (let i = -13; i <= 0; i++) {
+    for (const it of careItems) if (r() < (i === 0 ? 0.35 : 0.7)) await toggleSelfCare(it.id, d(i))
+  }
+
+  // Workouts (last 4 weeks)
+  const kinds: [string, number][] = [['วิ่ง', 35], ['ยิม / เวท', 50], ['โยคะ', 30], ['เดิน', 40]]
+  for (let i = -27; i <= 0; i++) {
+    if (r() < 0.45 || i === 0) {
+      const [type, minutes] = kinds[Math.floor(r() * kinds.length)]
+      await createWorkout({ date: d(i), type, minutes: minutes + Math.round(r() * 10), time: i === 0 ? '06:30' : null, distanceKm: type === 'วิ่ง' ? 5 : null })
+    }
+  }
+
+  // Groceries + meal plan for this week
+  const groceries: [string, string, string][] = [
+    ['ผักกาดขาว', '1 หัว', 'ผัก & ผลไม้'],
+    ['กล้วยหอม', '1 หวี', 'ผัก & ผลไม้'],
+    ['อกไก่', '1 กก.', 'เนื้อสัตว์'],
+    ['ไข่ไก่', '1 แผง', 'นม & ไข่'],
+    ['นมจืด', '2 กล่อง', 'นม & ไข่'],
+    ['ข้าวกล้อง', '5 กก.', 'ของแห้ง'],
+    ['น้ำยาล้างจาน', '1 ขวด', 'ของใช้'],
+  ]
+  for (const [name, qty, section] of groceries) await createGrocery({ name, qty, section, done: r() < 0.2 })
+  const menu = {
+    breakfast: ['ข้าวต้มปลา', 'โอ๊ตมีล + กล้วย', 'ไข่ต้ม + ขนมปังโฮลวีต', 'โจ๊กหมู'],
+    lunch: ['ข้าวผัดกะเพราไก่', 'สลัดอกไก่', 'ก๋วยเตี๋ยวเรือ', 'ข้าวมันไก่'],
+    dinner: ['แกงจืดเต้าหู้', 'ปลานึ่งมะนาว', 'ต้มยำกุ้ง', 'ผัดผักรวม'],
+  } as const
+  for (let i = -2; i <= 4; i++) {
+    for (const slot of ['breakfast', 'lunch', 'dinner'] as const) {
+      if (r() < 0.75) await setMeal(d(i), slot, menu[slot][Math.floor(r() * 4)])
+    }
+  }
 }

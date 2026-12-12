@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { HabitSchema, TaskSchema, type Habit, type Task } from '@/domain/schemas'
-import { dayProgress, groupByCategory } from './todayStats'
+import { SelfCareItemSchema, WorkoutSchema, type SelfCareItem } from '@/domain/life'
+import { areaCards, dayProgress, groupByCategory, selfCareStats } from './todayStats'
 
 const now = '2026-12-01T00:00:00.000Z'
 const task = (p: Partial<Task>): Task => TaskSchema.parse({ id: Math.random().toString(36), createdAt: now, updatedAt: now, title: 'x', ...p })
@@ -52,5 +53,38 @@ describe('groupByCategory', () => {
       ['งาน', 1, ['b', 'a']],
       ['ทั่วไป', 0, ['c']],
     ])
+  })
+})
+
+describe('selfCareStats & areaCards', () => {
+  const item = (p: Partial<SelfCareItem>) =>
+    SelfCareItemSchema.parse({ id: Math.random().toString(36), createdAt: now, updatedAt: now, group: 'ผิวเช้า', name: 'x', ...p })
+  const log = (itemId: string, date: string) => ({ id: itemId + date, createdAt: now, updatedAt: now, itemId, date })
+
+  it('counts scheduled self-care steps per group', () => {
+    const a = item({ order: 1 })
+    const b = item({ order: 2 })
+    const c = item({ group: 'ผม', order: 3, days: [1] }) // Monday only – D is Saturday
+    const s = selfCareStats([a, b, c], [log(a.id, D), log(b.id, '2026-12-04')], D)
+    expect(s).toEqual({ done: 1, total: 2, groups: [{ name: 'ผิวเช้า', done: 1, total: 2 }] })
+  })
+
+  it('builds work, fitness and self-care cards (max 3)', () => {
+    const workout = WorkoutSchema.parse({ id: 'w', createdAt: now, updatedAt: now, date: D, type: 'วิ่ง', minutes: 15 })
+    const cards = areaCards({
+      tasks: [task({ date: D, category: 'งาน', status: 'completed' }), task({ date: D, category: 'งาน' }), task({ date: D, category: 'บ้าน' })],
+      workouts: [workout],
+      care: { done: 1, total: 4, groups: [{ name: 'ผิวเช้า', done: 1, total: 4 }] },
+    })
+    expect(cards.map((c) => [c.key, c.value])).toEqual([
+      ['cat:งาน', 0.5],
+      ['fitness', 0.5],
+      ['selfcare', 0.25],
+    ])
+  })
+
+  it('fills free slots with other task categories', () => {
+    const cards = areaCards({ tasks: [task({ date: D, category: 'บ้าน' }), task({ date: D, category: 'งาน' })], workouts: [], care: { done: 0, total: 0, groups: [] } })
+    expect(cards.map((c) => c.key)).toEqual(['cat:งาน', 'cat:บ้าน'])
   })
 })

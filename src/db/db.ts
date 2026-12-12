@@ -22,6 +22,7 @@ import type {
   Task,
   WeeklyReview,
 } from '@/domain/schemas'
+import type { GroceryItem, Meal, SelfCareItem, SelfCareLog, Workout } from '@/domain/life'
 import type { Expense, ExpenseCategory, Income, RecurringExpense } from '@/domain/money'
 
 export interface Snapshot {
@@ -59,6 +60,11 @@ export class LifeDB extends Dexie {
   expenseCategories!: EntityTable<ExpenseCategory, 'id'>
   incomes!: EntityTable<Income, 'id'>
   recurringExpenses!: EntityTable<RecurringExpense, 'id'>
+  selfCareItems!: EntityTable<SelfCareItem, 'id'>
+  selfCareLogs!: EntityTable<SelfCareLog, 'id'>
+  workouts!: EntityTable<Workout, 'id'>
+  groceryItems!: EntityTable<GroceryItem, 'id'>
+  meals!: EntityTable<Meal, 'id'>
 
   constructor(name = 'personal-life-os') {
     super(name)
@@ -100,6 +106,14 @@ export class LifeDB extends Dexie {
       incomes: 'id, &month',
       recurringExpenses: 'id, active',
     })
+    // v4: self-care routines, workouts, groceries & meal plan
+    this.version(4).stores({
+      selfCareItems: 'id, group, order, archived',
+      selfCareLogs: 'id, &[itemId+date], itemId, date',
+      workouts: 'id, date',
+      groceryItems: 'id, done',
+      meals: 'id, &[date+slot], date',
+    })
   }
 }
 
@@ -124,5 +138,10 @@ export const DATA_TABLES = [
   'expenses',
   'incomes',
   'recurringExpenses',
+  'selfCareItems',
+  'selfCareLogs',
+  'workouts',
+  'groceryItems',
+  'meals',
 ] as const
 export type DataTable = (typeof DATA_TABLES)[number]

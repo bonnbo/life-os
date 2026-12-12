@@ -47,6 +47,11 @@ const TABLE_LABEL: Record<DataTable, string> = {
   expenses: 'รายจ่าย',
   incomes: 'รายรับ',
   recurringExpenses: 'รายจ่ายคงที่',
+  selfCareItems: 'รูทีน Self-care',
+  selfCareLogs: 'การเช็กอิน Self-care',
+  workouts: 'การออกกำลังกาย',
+  groceryItems: 'รายการซื้อของ',
+  meals: 'แผนมื้ออาหาร',
 }
 
 function Section({ id, title, description, icon, children }: { id?: string; title: string; description?: string; icon: React.ReactNode; children: React.ReactNode }) {

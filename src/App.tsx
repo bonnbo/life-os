@@ -9,6 +9,10 @@ import { CardSkeleton, EmptyState } from '@/components/ui/primitives'
 
 // Route-level code splitting: each module loads on first visit.
 const TodayPage = lazy(() => import('@/features/today/TodayPage').then((m) => ({ default: m.TodayPage })))
+const WorkPage = lazy(() => import('@/features/work/WorkPage').then((m) => ({ default: m.WorkPage })))
+const SelfCarePage = lazy(() => import('@/features/selfcare/SelfCarePage').then((m) => ({ default: m.SelfCarePage })))
+const FitnessPage = lazy(() => import('@/features/fitness/FitnessPage').then((m) => ({ default: m.FitnessPage })))
+const GroceriesPage = lazy(() => import('@/features/groceries/GroceriesPage').then((m) => ({ default: m.GroceriesPage })))
 const DashboardPage = lazy(() => import('@/features/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })))
 const PlannerPage = lazy(() => import('@/features/tasks/PlannerPage').then((m) => ({ default: m.PlannerPage })))
 const HabitsPage = lazy(() => import('@/features/habits/HabitsPage').then((m) => ({ default: m.HabitsPage })))
@@ -43,6 +47,10 @@ export default function App() {
               <Routes>
                 <Route element={<Layout />}>
                   <Route index element={<Page label="Today"><TodayPage /></Page>} />
+                  <Route path="work" element={<Page label="Work"><WorkPage /></Page>} />
+                  <Route path="selfcare" element={<Page label="Self-care"><SelfCarePage /></Page>} />
+                  <Route path="fitness" element={<Page label="Fitness"><FitnessPage /></Page>} />
+                  <Route path="groceries" element={<Page label="Groceries"><GroceriesPage /></Page>} />
                   <Route path="dashboard" element={<Page label="Dashboard"><DashboardPage /></Page>} />
                   <Route path="planner" element={<Page label="Planner"><PlannerPage /></Page>} />
                   <Route path="money" element={<Page label="Money"><MoneyPage /></Page>} />
