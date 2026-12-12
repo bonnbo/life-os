@@ -15,7 +15,7 @@ const LS_TOKEN = 'lifeos.sync.token'
 const LS_CLIENT = 'lifeos.sync.clientId'
 
 /** Public OAuth client id baked in at build time (not a secret). */
-const BUILT_IN_CLIENT_ID: string = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? ''
+const BUILT_IN_CLIENT_ID: string = import.meta.env.VITE_GOOGLE_CLIENT_ID || '676951522854-v5l0ef5j7ecnbu41ofde7b5v413eq248.apps.googleusercontent.com'
 
 interface TokenResponse {
   access_token?: string
