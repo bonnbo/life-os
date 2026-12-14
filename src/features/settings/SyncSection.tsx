@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
-import { Cloud, CloudOff, RefreshCw } from 'lucide-react'
+import { Cloud, CloudOff, Copy, ExternalLink, Inbox, RefreshCw } from 'lucide-react'
 import { Badge, Button, Card, CardHeader } from '@/components/ui/primitives'
 import { Field, Input } from '@/components/ui/form'
 import { useConfirm, useToast } from '@/components/feedback'
 import { formatDateTime } from '@/lib/date'
 import { errorMessage } from '@/lib/utils'
 import { getClientId, hasBuiltInClientId, preloadGoogle, setClientId } from '@/sync/google'
-import { connect, disconnect, syncNow, useSync } from '@/sync/sync'
+import { connect, createInbox, disconnect, syncNow, useSync } from '@/sync/sync'
+import { sheetUrl } from '@/sync/inbox'
 
 const STATUS: Record<string, { label: string; tone: 'success' | 'warning' | 'danger' | 'neutral' | 'accent' }> = {
   idle: { label: 'เชื่อมต่อแล้ว', tone: 'success' },
@@ -80,6 +81,8 @@ export function SyncSection() {
           </div>
         )}
 
+        {sync.enabled && <InboxBlock />}
+
         <ul className="list-disc space-y-1 pl-5 text-xs text-muted">
           <li>เชื่อมต่อแบบเดียวกันทั้งคอมและมือถือ (ใช้บัญชี Google เดียวกัน) แล้วข้อมูลจะรวมกันอัตโนมัติ</li>
           <li>ซิงค์เองเมื่อแก้ข้อมูล เมื่อกลับมาเปิดแอป และทุก ๆ 3 นาที · ถ้าแก้รายการเดียวกันสองเครื่อง จะยึดอันที่แก้ล่าสุด</li>
@@ -100,5 +103,68 @@ export function SyncSection() {
         )}
       </div>
     </Card>
+  )
+}
+
+const CLAUDE_PROMPT = (url: string) => `เวลาผมสั่งเพิ่มงาน รายจ่าย โน้ต ไอเดีย ออกกำลังกาย หรือของที่ต้องซื้อ ให้เพิ่มเป็นแถวใหม่ในแท็บ "Inbox" ของ Google Sheet "Life OS Inbox" (${url})
+คอลัมน์: A ประเภท (งาน | รายจ่าย | โน้ต | ไอเดีย | ออกกำลังกาย | ซื้อของ) · B รายการ · C วันที่ (YYYY-MM-DD, ว่างได้) · D เวลา (HH:mm) · E จำนวน (บาท / นาที / จำนวนของ) · F หมวด · G ความสำคัญ (สูง/กลาง/ต่ำ) หรือวิธีจ่าย หรือความหนัก · H หมายเหตุ
+ห้ามแก้คอลัมน์ I (สถานะ) และห้ามแก้หรือลบแถวเดิม ดูรายละเอียดเพิ่มได้ในแท็บ "วิธีใช้"`
+
+function InboxBlock() {
+  const sync = useSync()
+  const toast = useToast()
+  const [busy, setBusy] = useState(false)
+  const make = () => {
+    setBusy(true)
+    createInbox()
+      .then(() => toast.success('สร้าง Life OS Inbox แล้ว'), (e) => toast.error(errorMessage(e)))
+      .finally(() => setBusy(false))
+  }
+  const copyPrompt = () =>
+    navigator.clipboard.writeText(CLAUDE_PROMPT(sheetUrl(sync.inboxSheetId!))).then(
+      () => toast.success('คัดลอกคำสั่งสำหรับ Claude แล้ว'),
+      () => toast.error('คัดลอกไม่ได้'),
+    )
+  return (
+    <div className="grid gap-3 rounded-2xl border border-border p-4">
+      <div className="flex items-start gap-3">
+        <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-surface-2">
+          <Inbox className="h-4 w-4" />
+        </div>
+        <div className="min-w-0">
+          <div className="text-sm font-medium">กล่องรับงานจาก Claude (Google Sheet)</div>
+          <p className="text-xs text-muted">ให้ Claude (เช่น Cowork) หรือตัวคุณเองเพิ่มแถวในชีต แล้วแอปจะดึงเข้าเป็นงาน / รายจ่าย / โน้ต / ออกกำลังกาย / ซื้อของ ให้อัตโนมัติตอนซิงค์</p>
+        </div>
+      </div>
+      {sync.inboxSheetId ? (
+        <>
+          <div className="flex flex-wrap gap-2">
+            <a href={sheetUrl(sync.inboxSheetId)} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-2 rounded-full border border-border bg-surface px-3 text-sm hover:border-border-strong">
+              <ExternalLink className="h-4 w-4" /> เปิด Life OS Inbox
+            </a>
+            <Button onClick={copyPrompt}>
+              <Copy className="h-4 w-4" /> คัดลอกคำสั่งสำหรับ Claude
+            </Button>
+          </div>
+          <div className="text-xs text-fg-2">
+            {sync.inboxLast ? (
+              <>
+                ตรวจล่าสุด {formatDateTime(sync.inboxLast.at)} · นำเข้า <b>{sync.inboxLast.imported}</b> รายการ
+                {sync.inboxLast.failed > 0 && <span className="text-danger"> · มีปัญหา {sync.inboxLast.failed} แถว (ดูคอลัมน์สถานะในชีต)</span>}
+              </>
+            ) : (
+              'ยังไม่มีรายการใหม่'
+            )}
+          </div>
+        </>
+      ) : (
+        <div>
+          <Button onClick={make} loading={busy}>
+            <Inbox className="h-4 w-4" /> สร้าง Life OS Inbox ใน Google Drive
+          </Button>
+        </div>
+      )}
+      {sync.inboxError && <div className="text-xs text-danger">{sync.inboxError}</div>}
+    </div>
   )
 }

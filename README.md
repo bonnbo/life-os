@@ -79,7 +79,15 @@ src/
 - การลบถูกบันทึกเป็น tombstone (ตาราง `tombstones`, db v6) เก็บ 90 วัน เพื่อไม่ให้ข้อมูลที่ลบแล้วเด้งกลับ
 - ไม่ซิงค์: settings, notificationState, aiInsights (แยกตามเครื่อง)
 - Client ID: ตั้งด้วย `VITE_GOOGLE_CLIENT_ID` ตอน build หรือใส่ในหน้า Settings → ตั้งค่าขั้นสูง
-- Google Cloud: เปิด Drive API, OAuth client แบบ Web application, Authorized JavaScript origin = origin ของเว็บ (เช่น `https://<user>.github.io`)
+- Google Cloud: เปิด Drive API + Google Sheets API, OAuth client แบบ Web application, Authorized JavaScript origin = origin ของเว็บ (เช่น `https://<user>.github.io`)
+
+### Life OS Inbox (Google Sheet)
+
+- `src/sync/inbox.ts` + `inboxParse.ts`: แอปสร้าง Google Sheet "Life OS Inbox" (scope `drive.file` = เห็นเฉพาะไฟล์ที่แอปสร้าง) แล้วทุกครั้งที่ซิงค์จะอ่านแถวใหม่ในแท็บ `Inbox`
+- คอลัมน์: ประเภท · รายการ · วันที่ · เวลา · จำนวน · หมวด · ความสำคัญ/วิธีจ่าย/ความหนัก · หมายเหตุ · สถานะ (แอปเขียน ✅/❌)
+- ประเภทที่รองรับ: งาน, รายจ่าย, โน้ต, ไอเดีย, ออกกำลังกาย, ซื้อของ
+- id ของรายการที่นำเข้าคำนวณจากแถว (`inbox-…`) สองเครื่องนำเข้าแถวเดียวกันจะได้รายการเดียว
+- id ของชีตเก็บในไฟล์ซิงค์ เครื่องอื่นจึงรู้จักชีตเดียวกันเอง
 
 ## เฟส 2
 

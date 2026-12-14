@@ -13,7 +13,8 @@ import { materializeAll } from '@/services/recurrences'
 import { nowISO } from '@/lib/date'
 import { errorMessage } from '@/lib/utils'
 import { mergeTombs, planTable, SYNC_TABLES, tombKey, type Row, type SyncTable } from './merge'
-import { AuthExpiredError, downloadFile, findSyncFile, preloadGoogle, signIn, signOut, storedToken, uploadFile } from './google'
+import { AuthExpiredError, downloadFile, findSyncFile, preloadGoogle, SCOPE_FILE, signIn, signOut, storedToken, tokenHasScope, uploadFile } from './google'
+import { createInboxSheet, processInbox, type InboxResult } from './inbox'
 
 const LS_STATE = 'lifeos.sync.state'
 const SYNC_FORMAT = 1
@@ -28,6 +29,8 @@ export interface SyncFile {
   device: string
   data: Partial<Record<SyncTable, Row[]>>
   tombstones: [string, string][]
+  /** the shared "Life OS Inbox" Google Sheet */
+  inboxSheetId?: string | null
 }
 
 interface Persisted {
@@ -36,16 +39,19 @@ interface Persisted {
   remoteModified: string | null
   fileId: string | null
   deviceId: string
+  inboxSheetId: string | null
+  inboxLast: (InboxResult & { at: string }) | null
 }
 
 export interface SyncState extends Persisted {
   status: 'off' | 'idle' | 'syncing' | 'needs-auth' | 'error'
   error: string | null
   dirty: boolean
+  inboxError: string | null
 }
 
 function loadPersisted(): Persisted {
-  const base: Persisted = { enabled: false, lastSyncAt: null, remoteModified: null, fileId: null, deviceId: Math.random().toString(36).slice(2, 10) }
+  const base: Persisted = { enabled: false, lastSyncAt: null, remoteModified: null, fileId: null, deviceId: Math.random().toString(36).slice(2, 10), inboxSheetId: null, inboxLast: null }
   try {
     const raw = localStorage.getItem(LS_STATE)
     return raw ? { ...base, ...(JSON.parse(raw) as Partial<Persisted>) } : base
@@ -55,13 +61,13 @@ function loadPersisted(): Persisted {
 }
 
 const p0 = loadPersisted()
-let state: SyncState = { ...p0, status: p0.enabled ? 'idle' : 'off', error: null, dirty: false }
+let state: SyncState = { ...p0, status: p0.enabled ? 'idle' : 'off', error: null, dirty: false, inboxError: null }
 const listeners = new Set<() => void>()
 function set(p: Partial<SyncState>) {
   state = { ...state, ...p }
   try {
-    const { enabled, lastSyncAt, remoteModified, fileId, deviceId } = state
-    localStorage.setItem(LS_STATE, JSON.stringify({ enabled, lastSyncAt, remoteModified, fileId, deviceId } satisfies Persisted))
+    const { enabled, lastSyncAt, remoteModified, fileId, deviceId, inboxSheetId, inboxLast } = state
+    localStorage.setItem(LS_STATE, JSON.stringify({ enabled, lastSyncAt, remoteModified, fileId, deviceId, inboxSheetId, inboxLast } satisfies Persisted))
   } catch {
     /* ignore */
   }
@@ -166,7 +172,7 @@ export function parseSyncFile(text: string): SyncFile | null {
     const j = JSON.parse(text) as Partial<SyncFile>
     if (j.app !== 'personal-life-os-sync' || typeof j.format !== 'number') return null
     if (j.format > SYNC_FORMAT) throw new Error('ข้อมูลบน Drive มาจากแอปเวอร์ชันใหม่กว่า กรุณาอัปเดตแอปก่อน')
-    return { app: j.app, format: j.format, savedAt: String(j.savedAt ?? ''), device: String(j.device ?? ''), data: j.data ?? {}, tombstones: Array.isArray(j.tombstones) ? j.tombstones : [] }
+    return { app: j.app, format: j.format, savedAt: String(j.savedAt ?? ''), device: String(j.device ?? ''), data: j.data ?? {}, tombstones: Array.isArray(j.tombstones) ? j.tombstones : [], inboxSheetId: typeof j.inboxSheetId === 'string' ? j.inboxSheetId : null }
   } catch (e) {
     if (e instanceof Error && e.message.includes('เวอร์ชันใหม่กว่า')) throw e
     return null
@@ -224,7 +230,7 @@ export async function buildSyncFile(): Promise<SyncFile> {
     for (const t of SYNC_TABLES) data[t] = (await db.table(t).toArray()) as Row[]
     tombstones = (await db.tombstones.toArray()).map((t) => [t.id, t.deletedAt])
   })
-  return { app: 'personal-life-os-sync', format: SYNC_FORMAT, savedAt: nowISO(), device: state.deviceId, data, tombstones }
+  return { app: 'personal-life-os-sync', format: SYNC_FORMAT, savedAt: nowISO(), device: state.deviceId, data, tombstones, inboxSheetId: state.inboxSheetId }
 }
 
 /* ---------------- sync ---------------- */
@@ -243,14 +249,51 @@ async function runSync(token: string, opts: { force?: boolean } = {}) {
   } else if (!file) {
     await applyRemote(null) // prune tombstones only
   }
+  if (remote?.inboxSheetId && !state.inboxSheetId) set({ inboxSheetId: remote.inboxSheetId })
+  const imported = await runInbox(token)
   // upload when we have something the remote may not (local edits, first sync, merged a stale remote)
-  if (!file || wasDirty || remoteChanged || opts.force) {
+  if (!file || wasDirty || remoteChanged || opts.force || imported > 0) {
     set({ dirty: false })
     const body = JSON.stringify(await buildSyncFile())
     const saved = await uploadFile(token, body, file?.id ?? null)
     set({ fileId: saved.id, remoteModified: saved.modifiedTime })
   }
   set({ status: 'idle', lastSyncAt: nowISO() })
+}
+
+/** Pull new rows from the Inbox sheet. Never fails the sync itself. */
+async function runInbox(token: string): Promise<number> {
+  if (!state.inboxSheetId) return 0
+  if (!tokenHasScope(SCOPE_FILE)) {
+    set({ inboxError: 'ต้องอนุญาตสิทธิ์ Google เพิ่ม: แตะ "ซิงค์ตอนนี้" หนึ่งครั้ง' })
+    return 0
+  }
+  try {
+    const r = await processInbox(token, state.inboxSheetId)
+    set({ inboxError: null, inboxLast: r.imported || r.failed || !state.inboxLast ? { ...r, at: nowISO() } : state.inboxLast })
+    return r.imported
+  } catch (e) {
+    if (e instanceof AuthExpiredError) throw e
+    set({ inboxError: errorMessage(e) })
+    return 0
+  }
+}
+
+/** A token from a tap that also covers the Inbox sheet when one is linked. */
+async function tapToken(needFile: boolean): Promise<string> {
+  const t = storedToken()
+  if (t && (!needFile || tokenHasScope(SCOPE_FILE))) return t
+  return signIn(false)
+}
+
+/** Create the shared Inbox sheet (from a tap) and link it on every device via the sync file. */
+export async function createInbox() {
+  if (running) await running.catch(() => {})
+  const token = await tapToken(true)
+  const id = await createInboxSheet(token)
+  set({ inboxSheetId: id, inboxError: null, inboxLast: null })
+  await syncNow({ force: true })
+  return id
 }
 
 function handleError(e: unknown) {
@@ -276,7 +319,7 @@ export async function syncNow(opts: { force?: boolean } = {}) {
   if (running) return running
   running = (async () => {
     try {
-      const token = storedToken() ?? (await signIn(false))
+      const token = await tapToken(!!state.inboxSheetId)
       await runSync(token, opts)
     } catch (e) {
       handleError(e)

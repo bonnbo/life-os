@@ -8,7 +8,10 @@
  * the app cannot see any other file.
  */
 
-const SCOPE = 'https://www.googleapis.com/auth/drive.appdata'
+const SCOPE_APPDATA = 'https://www.googleapis.com/auth/drive.appdata'
+/** files this app created (the Inbox sheet) – nothing else in Drive */
+export const SCOPE_FILE = 'https://www.googleapis.com/auth/drive.file'
+const SCOPE = `${SCOPE_APPDATA} ${SCOPE_FILE}`
 const GIS_SRC = 'https://accounts.google.com/gsi/client'
 const FILE_NAME = 'lifeos-sync.json'
 const LS_TOKEN = 'lifeos.sync.token'
@@ -20,6 +23,7 @@ const BUILT_IN_CLIENT_ID: string = import.meta.env.VITE_GOOGLE_CLIENT_ID || '676
 interface TokenResponse {
   access_token?: string
   expires_in?: number
+  scope?: string
   error?: string
   error_description?: string
 }
@@ -60,6 +64,7 @@ export const hasBuiltInClientId = () => !!BUILT_IN_CLIENT_ID
 interface StoredToken {
   token: string
   exp: number
+  scope?: string
 }
 
 export function storedToken(): string | null {
@@ -73,8 +78,20 @@ export function storedToken(): string | null {
   }
 }
 
-function saveToken(token: string, expiresIn: number) {
-  localStorage.setItem(LS_TOKEN, JSON.stringify({ token, exp: Date.now() + expiresIn * 1000 } satisfies StoredToken))
+function saveToken(token: string, expiresIn: number, scope: string) {
+  localStorage.setItem(LS_TOKEN, JSON.stringify({ token, exp: Date.now() + expiresIn * 1000, scope } satisfies StoredToken))
+}
+
+/** Whether the stored (valid) token carries `scope`. Old tokens without scope info count as appdata-only. */
+export function tokenHasScope(scope: string): boolean {
+  try {
+    const raw = localStorage.getItem(LS_TOKEN)
+    if (!raw) return false
+    const t = JSON.parse(raw) as StoredToken
+    return (t.scope ?? '').split(' ').includes(scope)
+  } catch {
+    return false
+  }
 }
 
 export function forgetToken() {
@@ -117,7 +134,7 @@ export async function signIn(consent: boolean): Promise<string> {
       scope: SCOPE,
       callback: (r) => {
         if (r.error || !r.access_token) return reject(new Error(r.error_description || r.error || 'ไม่ได้รับสิทธิ์จาก Google'))
-        saveToken(r.access_token, r.expires_in ?? 3600)
+        saveToken(r.access_token, r.expires_in ?? 3600, r.scope ?? SCOPE)
         resolve(r.access_token)
       },
       error_callback: (e) =>
