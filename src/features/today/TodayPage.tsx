@@ -10,9 +10,10 @@ import { useToast } from '@/components/feedback'
 import { CardSkeleton } from '@/components/ui/primitives'
 import { lift, Panel, softCard, SoftBar, STONE, Tick } from '@/components/ui/soft'
 import { useTaskActions } from '@/features/tasks/TaskItem'
-import { habitCount, isHabitDone, isHabitScheduled, logIndex } from '@/lib/analytics'
+import { habitCount, isHabitDone, isHabitScheduled, logIndex, isHealthCheckedIn } from '@/lib/analytics'
 import { addDays, eachDay, formatDate, nowTime, startOfWeek, weekdayLong, type LocalDate } from '@/lib/date'
 import { celebrate } from '@/lib/celebrate'
+import { MoodPicker } from '@/features/mood/MoodPicker'
 import { useCountUp } from '@/lib/useCountUp'
 import { cn } from '@/lib/utils'
 import { checkInHabit } from '@/services/habits'
@@ -78,7 +79,7 @@ export function TodayPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <Hero date={selected} today={today} progress={p} />
+      <Hero date={selected} today={today} progress={p} log={data.health.find((h) => h.date === selected)} />
       <div className="animate-rise" style={{ '--i': 1 } as React.CSSProperties}>
         <WeekStrip days={weekDays} selected={selected} today={today} onSelect={setSelected} progressOf={progressOf} />
       </div>
@@ -118,7 +119,7 @@ function moodLine(pct: number, total: number, isToday: boolean) {
   return 'ครบ 100% แล้ว เก่งมาก! 🎉'
 }
 
-function Hero({ date, today, progress }: { date: LocalDate; today: LocalDate; progress: DayProgress }) {
+function Hero({ date, today, progress, log }: { date: LocalDate; today: LocalDate; progress: DayProgress; log?: HealthLog }) {
   const { settings, minute } = useApp()
   const toast = useToast()
   const pct = progress.total ? Math.round((progress.done / progress.total) * 100) : 0
@@ -171,6 +172,12 @@ function Hero({ date, today, progress }: { date: LocalDate; today: LocalDate; pr
             {formatDate(date, 'medium')} · {isToday ? 'วันนี้' : date < today ? 'ย้อนดู' : 'วางแผนล่วงหน้า'}
           </p>
           {mood && <p className="mt-4 inline-flex rounded-full bg-surface/70 px-3 py-1 text-xs text-fg-2 ring-1 ring-border/60 backdrop-blur">{mood}</p>}
+          {date <= today && (
+            <div className="mt-5">
+              <p className="mb-2 text-xs font-medium text-muted">{isToday ? 'วันนี้รู้สึกยังไง?' : 'วันนั้นรู้สึกยังไง?'}</p>
+              <MoodPicker key={date} date={date} mood={log?.mood} note={log?.moodNote} />
+            </div>
+          )}
         </div>
         <Stones parts={progress.parts} className="hidden md:block" />
         <div>
@@ -525,8 +532,8 @@ function Reminders({ tasks }: { tasks: Task[] }) {
 function HealthMini({ log, date }: { log?: HealthLog; date: LocalDate }) {
   const dialogs = useDialogs()
   return (
-    <Panel title="สุขภาพ" count={log ? 'เช็กอินแล้ว' : 'ยังไม่เช็กอิน'} onAdd={() => dialogs.openHealth(date)}>
-      {log ? (
+    <Panel title="สุขภาพ" count={isHealthCheckedIn(log) ? 'เช็กอินแล้ว' : 'ยังไม่เช็กอิน'} onAdd={() => dialogs.openHealth(date)}>
+      {log && isHealthCheckedIn(log) ? (
         <dl className="grid grid-cols-3 gap-2 text-center">
           {[
             ['นอน', log.sleepHours != null ? `${log.sleepHours} ชม.` : '—'],

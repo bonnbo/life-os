@@ -9,7 +9,7 @@
  */
 import type { Habit, HabitLog, HealthLog, Settings, Task } from '@/domain/schemas'
 import { db } from '@/db/db'
-import { isHabitDone, isHabitScheduled, isOverdue, logIndex } from '@/lib/analytics'
+import { isHabitDone, isHabitScheduled, isOverdue, logIndex, isHealthCheckedIn } from '@/lib/analytics'
 import { addDays, nowISO, timeToMinutes, type LocalDate } from '@/lib/date'
 
 export interface DeviceReminder {
@@ -85,7 +85,7 @@ export function dueReminders(i: ReminderInput): DeviceReminder[] {
   }
 
   // 4) Health check-in reminder – only if not yet logged
-  if (p.healthReminder && inWindow(now, timeToMinutes(p.healthReminder), DAILY_GRACE) && !i.healthLogs.some((l) => l.date === i.today)) {
+  if (p.healthReminder && inWindow(now, timeToMinutes(p.healthReminder), DAILY_GRACE) && !i.healthLogs.some((l) => l.date === i.today && isHealthCheckedIn(l))) {
     out.push({ id: `health:${i.today}`, title: 'เช็กอินสุขภาพวันนี้', body: 'บันทึกการนอน พลังงาน และสมาธิ ใช้เวลาไม่ถึง 1 นาที', url: './#/health?checkin=1' })
   }
   return out

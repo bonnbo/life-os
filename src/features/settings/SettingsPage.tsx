@@ -19,6 +19,7 @@ import { downloadFile, errorMessage } from '@/lib/utils'
 
 export const WIDGET_LABEL: Record<(typeof DASHBOARD_WIDGETS)[number], string> = {
   overview: "Today's Overview",
+  mood: 'Mood Calendar',
   tasks: 'งานวันนี้',
   schedule: 'ตารางเวลาวันนี้',
   habits: 'Habit Check-in',

@@ -142,7 +142,7 @@ describe('device reminders', () => {
     const doneAll = dueReminders({
       ...base,
       habitLogs: [{ id: 'l', habitId: 'h1', date: '2026-12-01', count: 1, ...meta }],
-      healthLogs: [{ id: 'x', date: '2026-12-01', ...meta } as never],
+      healthLogs: [{ id: 'x', date: '2026-12-01', energy: 7, ...meta } as never],
       nowTime: '21:10',
     })
     expect(doneAll).toHaveLength(0)

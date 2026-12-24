@@ -3,7 +3,7 @@
  * each has a deterministic id so read / dismissed state can be stored.
  */
 import type { Goal, Habit, HabitLog, HealthLog, Milestone, NotificationState, Settings, Task, WeeklyReview } from '@/domain/schemas'
-import { goalPace, isHabitDone, isHabitScheduled, isOverdue, logIndex } from '@/lib/analytics'
+import { goalPace, isHabitDone, isHabitScheduled, isOverdue, logIndex, isHealthCheckedIn } from '@/lib/analytics'
 import { addDays, diffDays, endOfWeek, relativeDay, startOfWeek, timeToMinutes, type LocalDate } from '@/lib/date'
 
 export interface AppNotification {
@@ -112,7 +112,7 @@ export function deriveNotifications(i: NotificationInput): AppNotification[] {
   }
 
   // Health check-in reminder
-  if (now >= 10 * 60 && !i.healthLogs.some((l) => l.date === i.today)) {
+  if (now >= 10 * 60 && !i.healthLogs.some((l) => l.date === i.today && isHealthCheckedIn(l))) {
     out.push({ id: `health-checkin:${i.today}`, tone: 'info', title: 'เช็กอินสุขภาพวันนี้', body: 'บันทึกการนอน พลังงาน และสมาธิ', to: '/health?checkin=1' })
   }
 

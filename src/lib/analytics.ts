@@ -243,3 +243,13 @@ export function sleepEnergyRelation(logs: HealthLog[], threshold = 7): SleepEner
 export function weekDays(weekStart: LocalDate) {
   return eachDay(weekStart, addDays(weekStart, 6))
 }
+
+/** A health log counts as a check-in only when some health metric was entered (a mood alone does not). */
+export function isHealthCheckedIn(l: HealthLog | null | undefined): boolean {
+  if (!l) return false
+  return (
+    [l.sleepHours, l.sleepQuality, l.energy, l.focus, l.mentalFatigue, l.weight, l.exerciseMinutes, l.restMinutes].some((v) => v != null) ||
+    !!l.exerciseType ||
+    !!l.notes
+  )
+}

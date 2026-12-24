@@ -11,7 +11,7 @@ import { PAYMENT_METHODS, type ExpenseCategory, type PaymentMethod } from '@/dom
 export const INBOX_HEADERS = ['ประเภท', 'รายการ', 'วันที่', 'เวลา', 'จำนวน', 'หมวด', 'ความสำคัญ / วิธีจ่าย', 'หมายเหตุ', 'สถานะ (แอปกรอกเอง)'] as const
 export const STATUS_COL = 'I'
 
-export type InboxKind = 'task' | 'expense' | 'note' | 'idea' | 'workout' | 'grocery'
+export type InboxKind = 'task' | 'expense' | 'note' | 'idea' | 'workout' | 'grocery' | 'mood'
 
 const KIND_WORDS: Record<InboxKind, string[]> = {
   task: ['งาน', 'task', 'todo', 'to-do', 'สิ่งที่ต้องทำ'],
@@ -20,6 +20,7 @@ const KIND_WORDS: Record<InboxKind, string[]> = {
   idea: ['ไอเดีย', 'idea'],
   workout: ['ออกกำลังกาย', 'ออกกำลัง', 'workout', 'exercise', 'fitness'],
   grocery: ['ซื้อของ', 'ของต้องซื้อ', 'grocery', 'groceries', 'shopping'],
+  mood: ['อารมณ์', 'mood', 'ความรู้สึก', 'มู้ด'],
 }
 
 export type ParsedRow =
@@ -28,6 +29,7 @@ export type ParsedRow =
   | { kind: 'note' | 'idea'; data: { title: string; content: string; type: 'note' | 'idea'; category: string; date: string } }
   | { kind: 'workout'; data: { date: string; time: string | null; type: string; minutes: number; intensity: 'easy' | 'moderate' | 'hard'; notes: string } }
   | { kind: 'grocery'; data: { name: string; qty: string; section: string } }
+  | { kind: 'mood'; data: { date: string; mood: number; moodNote: string } }
 
 export type RowResult = { ok: true; row: ParsedRow } | { ok: false; error: string } | { ok: 'skip' }
 
@@ -138,7 +140,7 @@ export function parseInboxRow(cells: unknown[], ctx: ParseCtx): RowResult {
   if (!str(a) && !str(b)) return { ok: 'skip' }
   if (str(status)) return { ok: 'skip' } // already handled (or failed – clear the cell to retry)
   const kind = parseKind(a)
-  if (!kind) return { ok: false, error: `ไม่รู้จักประเภท "${str(a)}" (ใช้: งาน, รายจ่าย, โน้ต, ไอเดีย, ออกกำลังกาย, ซื้อของ)` }
+  if (!kind) return { ok: false, error: `ไม่รู้จักประเภท "${str(a)}" (ใช้: งาน, รายจ่าย, โน้ต, ไอเดีย, ออกกำลังกาย, ซื้อของ, อารมณ์)` }
   const text = str(b)
   if (!text) return { ok: false, error: 'ช่อง "รายการ" ว่าง' }
   const date = parseDate(c, ctx.today)
@@ -168,7 +170,29 @@ export function parseInboxRow(cells: unknown[], ctx: ParseCtx): RowResult {
     }
     case 'grocery':
       return { ok: true, row: { kind, data: { name: text.slice(0, 80), qty: str(e).slice(0, 30), section: str(f).slice(0, 30) } } }
+    case 'mood': {
+      const mood = parseMood(text) ?? parseMood(e)
+      if (!mood) return { ok: false, error: `อ่านอารมณ์ "${text}" ไม่ได้ (ใช้ 1–5, 😫 😔 😐 🙂 🤩 หรือ แย่มาก / ไม่ค่อยดี / เฉยๆ / ดี / ดีมาก)` }
+      return { ok: true, row: { kind, data: { date: date ?? ctx.today, mood, moodNote: note.slice(0, 200) } } }
+    }
   }
+}
+
+const MOOD_WORDS: [number, string[]][] = [
+  [1, ['😫', '😭', '😢', '😡', 'แย่มาก', 'แย่สุด', 'awful', 'terrible']],
+  [2, ['😔', '😕', '🙁', '😞', 'ไม่ค่อยดี', 'แย่', 'เศร้า', 'เหนื่อย', 'bad', 'sad']],
+  [3, ['😐', '😶', 'เฉยๆ', 'เฉย ๆ', 'ปกติ', 'ธรรมดา', 'ok', 'okay', 'meh']],
+  [4, ['🙂', '😊', 'ดี', 'good', 'happy']],
+  [5, ['🤩', '😄', '😁', '🥳', 'ดีมาก', 'สุดยอด', 'ดีสุด', 'great', 'awesome']],
+]
+
+/** 1–5 from a number, an emoji or a Thai / English word. */
+export function parseMood(v: unknown): number | null {
+  const n = norm(v).replace(/\ufe0f/g, '')
+  if (!n) return null
+  if (/^[1-5](\.0+)?$/.test(n)) return Number(n[0])
+  for (const [m, words] of MOOD_WORDS) if (words.some((w) => w.replace(/\ufe0f/g, '') === n)) return m
+  return null
 }
 
 /** Stable id for the entity created from a sheet row (same on every device). */

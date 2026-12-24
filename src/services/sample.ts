@@ -63,6 +63,7 @@ export async function loadSampleData() {
       exerciseMinutes: exercised ? Math.round(20 + r() * 40) : 0,
       exerciseType: exercised ? (r() < 0.5 ? 'วิ่ง' : 'เวทเทรนนิ่ง') : '',
       restMinutes: Math.round(r() * 30),
+      mood: Math.max(1, Math.min(5, Math.round(energy / 2 + r() * 1.5 - 0.5))),
     })
   }
 

@@ -36,7 +36,8 @@ import { HEALTH_TONE } from '@/features/goals/GoalsPage'
 import { WIDGET_LABEL } from '@/features/settings/SettingsPage'
 import { NOTE_ICON } from '@/features/notes/BrainPage'
 import { MoneyWidget } from '@/features/money/MoneyWidget'
-import { dailyHabitRates, goalPace, habitCount, isHabitDone, isHabitScheduled, isOverdue, logIndex, sortTasks, taskCompletion } from '@/lib/analytics'
+import { MoodCalendarWidget } from '@/features/mood/MoodCalendarWidget'
+import { dailyHabitRates, goalPace, habitCount, isHabitDone, isHabitScheduled, isOverdue, logIndex, sortTasks, taskCompletion, isHealthCheckedIn } from '@/lib/analytics'
 import { addDays, dayOfWeek, eachDay, formatDate, nowTime, relativeDay, timeToMinutes, weekdayShort } from '@/lib/date'
 import { cn, pct, round } from '@/lib/utils'
 import { createTask } from '@/services/tasks'
@@ -47,6 +48,7 @@ import { buildLifeContext, getProvider, loadLifeData, type Insight } from '@/ai'
 
 const SPAN: Record<DashboardWidgetId, string> = {
   overview: 'lg:col-span-3',
+  mood: 'lg:col-span-1',
   tasks: 'lg:col-span-2',
   schedule: 'lg:col-span-1',
   habits: 'lg:col-span-1',
@@ -85,6 +87,7 @@ export function DashboardPage() {
 
   const render: Record<DashboardWidgetId, () => ReactNode> = {
     overview: () => <OverviewWidget />,
+    mood: () => <MoodCalendarWidget />,
     tasks: () => <TasksWidget />,
     schedule: () => <ScheduleWidget />,
     habits: () => <HabitsWidget />,
@@ -179,7 +182,7 @@ function OverviewWidget() {
   const scheduled = d.habits.filter((h) => isHabitScheduled(h, today))
   const habitsDone = scheduled.filter((h) => isHabitDone(h, idx, today)).length
   const goalAvg = d.goals.length ? d.goals.reduce((s, g) => s + goalPace(g, d.milestones, today).progress, 0) / d.goals.length : null
-  const dayScore = [tc.rate, scheduled.length ? habitsDone / scheduled.length : null, d.health ? 1 : 0].filter((x): x is number => x !== null)
+  const dayScore = [tc.rate, scheduled.length ? habitsDone / scheduled.length : null, isHealthCheckedIn(d.health) ? 1 : 0].filter((x): x is number => x !== null)
   const score = dayScore.length ? dayScore.reduce((a, b) => a + b, 0) / dayScore.length : 0
 
   return (
@@ -204,7 +207,7 @@ function OverviewWidget() {
             icon={<Zap className="h-4 w-4" />}
             label="พลังงาน"
             value={d.health?.energy != null ? `${d.health.energy}/10` : '–'}
-            sub={d.health ? `นอน ${d.health.sleepHours ?? '–'} ชม.` : (
+            sub={isHealthCheckedIn(d.health) ? `นอน ${d.health?.sleepHours ?? '–'} ชม.` : (
               <button className="text-accent hover:underline" onClick={() => dialogs.openHealth()}>
                 เช็กอินเลย
               </button>
@@ -449,7 +452,7 @@ function HealthWidget() {
   const { today } = useApp()
   const dialogs = useDialogs()
   const logs = useLiveQuery(() => db.healthLogs.where('date').between(addDays(today, -6), today, true, true).toArray(), [today])
-  const todayLog = logs?.find((l) => l.date === today)
+  const todayLog = logs?.find((l) => l.date === today && isHealthCheckedIn(l))
   const days = eachDay(addDays(today, -6), today)
   const byDate = new Map(logs?.map((l) => [l.date, l]))
   const maxSleep = 10

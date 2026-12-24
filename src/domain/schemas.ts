@@ -194,6 +194,9 @@ export const HealthLogSchema = z.object({
   exerciseMinutes: z.number().int().min(0).max(1440).nullable().default(null),
   exerciseType: z.string().trim().max(60).default(''),
   restMinutes: z.number().int().min(0).max(1440).nullable().default(null),
+  /** mood of the day, 1 (awful) – 5 (great) */
+  mood: scale(1, 5).nullable().default(null),
+  moodNote: optText(200),
   notes: optText(2000),
 })
 export type HealthLog = z.infer<typeof HealthLogSchema>
@@ -255,6 +258,7 @@ export type NotificationState = z.infer<typeof NotificationStateSchema>
 /* ---------------- Settings ---------------- */
 export const DASHBOARD_WIDGETS = [
   'overview',
+  'mood',
   'tasks',
   'schedule',
   'money',

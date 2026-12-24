@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { inboxId, parseDate, parseInboxRow, parseTime } from './inboxParse'
+import { inboxId, parseDate, parseInboxRow, parseMood, parseTime } from './inboxParse'
 import type { ExpenseCategory } from '@/domain/money'
 
 const cat = (id: string, name: string) => ({ id, name, icon: '', monthlyBudget: 0, order: 0, createdAt: '', updatedAt: '' }) as ExpenseCategory
@@ -69,6 +69,22 @@ describe('parseInboxRow', () => {
     expect(parseInboxRow(['ออกกำลังกาย', 'วิ่ง', '', '06:00', '30 นาที', '', 'หนัก'], ctx)).toMatchObject({ ok: true, row: { kind: 'workout', data: { type: 'วิ่ง', minutes: 30, intensity: 'hard', date: '2026-12-14', time: '06:00' } } })
     expect(parseInboxRow(['ไอเดีย', 'Dashboard DOS', '', '', '', '', '', 'แยกตามกลุ่มสินค้า'], ctx)).toMatchObject({ ok: true, row: { kind: 'idea', data: { type: 'idea', content: 'แยกตามกลุ่มสินค้า' } } })
     expect(parseInboxRow(['ซื้อของ', 'ไข่', '', '', '2 แผง', 'ของสด'], ctx)).toMatchObject({ ok: true, row: { kind: 'grocery', data: { name: 'ไข่', qty: '2 แผง', section: 'ของสด' } } })
+  })
+})
+
+describe('mood rows', () => {
+  it('reads numbers, emoji and words', () => {
+    expect(parseMood('4')).toBe(4)
+    expect(parseMood(5)).toBe(5)
+    expect(parseMood('🤩')).toBe(5)
+    expect(parseMood('☹️')).toBe(null)
+    expect(parseMood('เฉย ๆ')).toBe(3)
+    expect(parseMood('ไม่ค่อยดี')).toBe(2)
+    expect(parseMood('7')).toBe(null)
+  })
+  it('builds a mood row (date defaults to today)', () => {
+    expect(parseInboxRow(['อารมณ์', '🙂', '', '', '', '', '', 'ปิดยอดสต๊อกทัน'], ctx)).toMatchObject({ ok: true, row: { kind: 'mood', data: { mood: 4, date: '2026-12-14', moodNote: 'ปิดยอดสต๊อกทัน' } } })
+    expect(parseInboxRow(['mood', 'งง'], ctx)).toMatchObject({ ok: false })
   })
 })
 

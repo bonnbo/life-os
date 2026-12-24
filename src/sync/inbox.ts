@@ -13,6 +13,7 @@ import { createTask } from '@/services/tasks'
 import { createNote } from '@/services/notes'
 import { addExpense } from '@/services/money'
 import { createGrocery, createWorkout } from '@/services/life'
+import { upsertHealthLog } from '@/services/health'
 import { formatDateTime, nowISO, today } from '@/lib/date'
 import { errorMessage } from '@/lib/utils'
 import { AuthExpiredError, forgetToken } from './google'
@@ -66,6 +67,7 @@ const HELP_ROWS: string[][] = [
   ['โน้ต / ไอเดีย', 'หัวข้อ', 'ว่าง = วันนี้', '-', '-', 'หมวด', '-', 'เนื้อหา'],
   ['ออกกำลังกาย', 'ประเภท เช่น วิ่ง, ยิม', 'ว่าง = วันนี้', 'เวลา', 'จำนวนนาที *จำเป็น', '-', 'ความหนัก: เบา / กลาง / หนัก', 'หมายเหตุ'],
   ['ซื้อของ', 'ชื่อของ', '-', '-', 'จำนวน เช่น 2 แพ็ค', 'แผนก เช่น ผักผลไม้', '-', '-'],
+  ['อารมณ์', '1–5 หรือ 😫 😔 😐 🙂 🤩 หรือ แย่มาก / ไม่ค่อยดี / เฉยๆ / ดี / ดีมาก', 'ว่าง = วันนี้', '-', '-', '-', '-', 'เพราะอะไร (สั้น ๆ)'],
   [''],
   ['รูปแบบวันที่: 2026-12-31 หรือ 31/12/2026 หรือ 31/12/2569 หรือ วันนี้ / พรุ่งนี้ / เมื่อวาน · เวลา: 09:30'],
   ['ตัวอย่างคำสั่งให้ Claude: "เพิ่มงาน เปิด PO วัตถุดิบล็อตใหม่ วันพฤหัสนี้ 10 โมง สำคัญสูง ลงชีต Life OS Inbox"'],
@@ -107,7 +109,7 @@ export async function createInboxSheet(token: string): Promise<string> {
         {
           setDataValidation: {
             range: { sheetId: 0, startRowIndex: 1, startColumnIndex: 0, endColumnIndex: 1 },
-            rule: { condition: { type: 'ONE_OF_LIST', values: ['งาน', 'รายจ่าย', 'โน้ต', 'ไอเดีย', 'ออกกำลังกาย', 'ซื้อของ'].map((v) => ({ userEnteredValue: v })) }, strict: false, showCustomUi: true },
+            rule: { condition: { type: 'ONE_OF_LIST', values: ['งาน', 'รายจ่าย', 'โน้ต', 'ไอเดีย', 'ออกกำลังกาย', 'ซื้อของ', 'อารมณ์'].map((v) => ({ userEnteredValue: v })) }, strict: false, showCustomUi: true },
           },
         },
       ],
@@ -122,6 +124,7 @@ export interface InboxResult {
 }
 
 async function exists(row: ParsedRow, id: string) {
+  if (row.kind === 'mood') return false // upsert per day – safe to apply again
   const table = { task: db.tasks, expense: db.expenses, note: db.notes, idea: db.notes, workout: db.workouts, grocery: db.groceryItems }[row.kind]
   return !!(await table.get(id))
 }
@@ -150,6 +153,8 @@ async function create(row: ParsedRow, id: string) {
       const input = { id, ...row.data }
       return createGrocery(input)
     }
+    case 'mood':
+      return upsertHealthLog(row.data.date, { mood: row.data.mood, moodNote: row.data.moodNote })
   }
 }
 

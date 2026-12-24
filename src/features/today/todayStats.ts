@@ -1,7 +1,7 @@
 /** Pure helpers for the Today page (no DB access – unit-tested). */
 import type { Habit, HealthLog, Task } from '@/domain/schemas'
 import type { SelfCareItem, SelfCareLog, Workout } from '@/domain/life'
-import { isHabitDone, isHabitScheduled } from '@/lib/analytics'
+import { isHabitDone, isHabitScheduled, isHealthCheckedIn } from '@/lib/analytics'
 import { dayOfWeek, type LocalDate } from '@/lib/date'
 
 export interface ProgressPart {
@@ -45,7 +45,7 @@ export function dayProgress(
       done: hs.filter((h) => isHabitDone(h, idx, d)).length + care.done,
       total: hs.length + care.total,
     },
-    { key: 'health', label: 'เช็กอินสุขภาพ', done: health ? 1 : 0, total: 1 },
+    { key: 'health', label: 'เช็กอินสุขภาพ', done: isHealthCheckedIn(health) ? 1 : 0, total: 1 },
   ]
   const done = parts.reduce((s, p) => s + p.done, 0)
   const total = parts.reduce((s, p) => s + p.total, 0)
