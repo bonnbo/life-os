@@ -7,18 +7,18 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'outline'
 type Size = 'sm' | 'md' | 'lg' | 'icon' | 'icon-sm'
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-accent text-accent-fg hover:bg-accent-hover shadow-card',
-  secondary: 'bg-surface-2 text-fg hover:bg-surface-3 border border-border',
+  primary: 'bg-accent text-accent-fg hover:bg-accent-hover shadow-card hover:shadow-pop hover:-translate-y-px',
+  secondary: 'bg-surface/80 text-fg hover:bg-surface border border-border hover:border-border-strong',
   outline: 'border border-border text-fg hover:bg-surface-2',
   ghost: 'text-fg-2 hover:bg-surface-2 hover:text-fg',
   danger: 'bg-danger text-white hover:opacity-90',
 }
 const sizes: Record<Size, string> = {
-  sm: 'h-8 px-3 text-xs gap-1.5 rounded-lg',
-  md: 'h-9 px-3.5 text-sm gap-2 rounded-lg',
-  lg: 'h-11 px-5 text-sm gap-2 rounded-xl',
-  icon: 'h-9 w-9 rounded-lg',
-  'icon-sm': 'h-7 w-7 rounded-md',
+  sm: 'h-8 px-3 text-xs gap-1.5 rounded-full',
+  md: 'h-9 px-4 text-sm gap-2 rounded-full',
+  lg: 'h-11 px-5 text-sm gap-2 rounded-full',
+  icon: 'h-9 w-9 rounded-full',
+  'icon-sm': 'h-7 w-7 rounded-full',
 }
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -37,7 +37,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       type={type}
       disabled={disabled || loading}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center font-medium whitespace-nowrap transition-colors select-none',
+        'inline-flex shrink-0 items-center justify-center font-medium whitespace-nowrap transition-all duration-200 select-none active:scale-[0.96]',
         'disabled:pointer-events-none disabled:opacity-50',
         variants[variant],
         sizes[size],
@@ -53,7 +53,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 
 /* ---------------- Card ---------------- */
 export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('rounded-2xl border border-border bg-surface shadow-card', className)} {...rest} />
+  return <div className={cn('animate-rise rounded-[24px] border border-border/70 bg-surface/90 shadow-card', className)} {...rest} />
 }
 
 export function CardHeader({
@@ -268,7 +268,7 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="text-xl font-semibold tracking-tight text-fg sm:text-2xl">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-fg sm:text-3xl">{title}</h1>
         {description && <p className="mt-1 text-sm text-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

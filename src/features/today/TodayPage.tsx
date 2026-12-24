@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowRight, ChevronLeft, ChevronRight, Droplet } from 'lucide-react'
@@ -8,14 +8,15 @@ import { useApp } from '@/app/AppProvider'
 import { useDialogs } from '@/app/DialogProvider'
 import { useToast } from '@/components/feedback'
 import { CardSkeleton } from '@/components/ui/primitives'
-import { Panel, softCard, SoftBar, STONE, Tick } from '@/components/ui/soft'
+import { lift, Panel, softCard, SoftBar, STONE, Tick } from '@/components/ui/soft'
 import { useTaskActions } from '@/features/tasks/TaskItem'
 import { habitCount, isHabitDone, isHabitScheduled, logIndex } from '@/lib/analytics'
-import { addDays, eachDay, formatDate, startOfWeek, weekdayLong, type LocalDate } from '@/lib/date'
+import { addDays, eachDay, formatDate, nowTime, startOfWeek, weekdayLong, type LocalDate } from '@/lib/date'
+import { celebrate } from '@/lib/celebrate'
+import { useCountUp } from '@/lib/useCountUp'
 import { cn } from '@/lib/utils'
 import { checkInHabit } from '@/services/habits'
 import { areaCards, dayProgress, selfCareStats, type AreaCardData, type DayProgress } from './todayStats'
-
 
 export function TodayPage() {
   const { today, settings } = useApp()
@@ -26,17 +27,32 @@ export function TodayPage() {
   const data = useLiveQuery(async () => {
     const [tasks, habits, logs, health] = await Promise.all([
       db.tasks.where('date').between(weekStart, addDays(weekStart, 13), true, true).toArray(),
-      db.habits.orderBy('order').filter((h) => !h.archived).toArray(),
+      db.habits
+        .orderBy('order')
+        .filter((h) => !h.archived)
+        .toArray(),
       db.habitLogs.where('date').between(weekStart, addDays(weekStart, 6), true, true).toArray(),
       db.healthLogs.where('date').between(weekStart, addDays(weekStart, 6), true, true).toArray(),
     ])
     const [undated, careItems, careLogs, workouts] = await Promise.all([
       db.tasks.filter((t) => !t.date && t.status !== 'completed').toArray(),
-      db.selfCareItems.orderBy('order').filter((i) => !i.archived).toArray(),
+      db.selfCareItems
+        .orderBy('order')
+        .filter((i) => !i.archived)
+        .toArray(),
       db.selfCareLogs.where('date').between(weekStart, addDays(weekStart, 6), true, true).toArray(),
       db.workouts.where('date').between(weekStart, addDays(weekStart, 6), true, true).toArray(),
     ])
-    return { tasks, habits, logs, health, undated, careItems, careLogs, workouts }
+    return {
+      tasks,
+      habits,
+      logs,
+      health,
+      undated,
+      careItems,
+      careLogs,
+      workouts,
+    }
   }, [weekStart])
 
   const idx = useMemo(() => logIndex(data?.logs ?? []), [data?.logs])
@@ -63,9 +79,13 @@ export function TodayPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-4">
       <Hero date={selected} today={today} progress={p} />
-      <WeekStrip days={weekDays} selected={selected} today={today} onSelect={setSelected} progressOf={progressOf} />
-      <CategoryCards cards={cards} date={selected} />
-      <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr_0.9fr]">
+      <div className="animate-rise" style={{ '--i': 1 } as React.CSSProperties}>
+        <WeekStrip days={weekDays} selected={selected} today={today} onSelect={setSelected} progressOf={progressOf} />
+      </div>
+      <div className="animate-rise" style={{ '--i': 2 } as React.CSSProperties}>
+        <CategoryCards cards={cards} date={selected} />
+      </div>
+      <div className="animate-rise grid gap-4 lg:grid-cols-[1.25fr_1fr_0.9fr]" style={{ '--i': 3 } as React.CSSProperties}>
         <Schedule tasks={dayTasks} date={selected} />
         <Trackers habits={data.habits} idx={idx} date={selected} />
         <div className="space-y-4">
@@ -80,41 +100,112 @@ export function TodayPage() {
 
 /* ---------------- Hero ---------------- */
 
+function greeting(hhmm: string) {
+  const h = Number(hhmm.slice(0, 2))
+  if (h >= 5 && h < 11) return { text: 'อรุณสวัสดิ์', emoji: '☀️' }
+  if (h >= 11 && h < 13) return { text: 'สวัสดีตอนเที่ยง', emoji: '🍱' }
+  if (h >= 13 && h < 17) return { text: 'สวัสดีตอนบ่าย', emoji: '🌤️' }
+  if (h >= 17 && h < 21) return { text: 'สวัสดีตอนเย็น', emoji: '🌇' }
+  return { text: 'ราตรีสวัสดิ์', emoji: '🌙' }
+}
+
+function moodLine(pct: number, total: number, isToday: boolean) {
+  if (!isToday) return null
+  if (total === 0) return 'วันนี้ยังว่างอยู่ เพิ่มสิ่งที่อยากทำกันเลย ✨'
+  if (pct === 0) return 'เริ่มจากเรื่องเล็ก ๆ สักอย่างก่อนนะ 💪'
+  if (pct < 50) return 'เริ่มได้ดีแล้ว ไปต่อกัน!'
+  if (pct < 100) return 'อีกนิดเดียว ใกล้ครบแล้ว 🔥'
+  return 'ครบ 100% แล้ว เก่งมาก! 🎉'
+}
+
 function Hero({ date, today, progress }: { date: LocalDate; today: LocalDate; progress: DayProgress }) {
+  const { settings, minute } = useApp()
+  const toast = useToast()
   const pct = progress.total ? Math.round((progress.done / progress.total) * 100) : 0
+  const shown = Math.round(useCountUp(pct))
   const weekday = weekdayLong(date)
+  const isToday = date === today
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const hello = useMemo(() => greeting(nowTime()), [minute])
+  const name = settings.userName.trim()
+  const mood = moodLine(pct, progress.total, isToday)
+
+  // celebrate the moment today's last item is ticked off (not on page load)
+  const prev = useRef<{ date: string; pct: number } | null>(null)
+  useEffect(() => {
+    const before = prev.current
+    prev.current = { date, pct }
+    if (before && before.date === date && isToday && before.pct < 100 && pct === 100 && progress.total > 0) {
+      celebrate()
+      toast.success(`ครบทุกอย่างของวันนี้แล้ว${name ? ` ${name}` : ''} 🎉`)
+    }
+  }, [date, pct, isToday, progress.total, name, toast])
+
   return (
-    <section className={cn(softCard, 'grid items-center gap-6 p-6 sm:p-8 md:grid-cols-[1fr_auto_minmax(220px,300px)]')}>
-      <div>
-        <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">{weekday}</h1>
-        <p className="mt-2 text-sm text-muted">
-          {formatDate(date, 'medium')} · {date === today ? 'วันนี้' : date < today ? 'ย้อนดู' : 'วางแผนล่วงหน้า'}
-        </p>
+    <section className={cn(softCard, 'animate-rise relative isolate overflow-hidden p-6 sm:p-8')}>
+      {/* drifting colour blobs */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+        <div className="animate-float absolute -left-16 -top-20 h-56 w-56 rounded-full blur-3xl" style={{ background: 'rgb(239 138 60 / .22)' }} />
+        <div
+          className="animate-float absolute -right-10 top-6 h-48 w-48 rounded-full blur-3xl"
+          style={{
+            background: 'rgb(232 154 160 / .24)',
+            animationDelay: '-3s',
+          }}
+        />
+        <div
+          className="animate-float absolute bottom-[-5rem] left-1/3 h-56 w-56 rounded-full blur-3xl"
+          style={{ background: 'rgb(127 174 134 / .2)', animationDelay: '-6s' }}
+        />
       </div>
-      <Stones parts={progress.parts} />
-      <div>
-        <div className="text-5xl font-semibold tracking-tight tabular-nums">{pct}%</div>
-        <p className="mt-1 text-xs text-muted">
-          เสร็จ {progress.done} จาก {progress.total} · เหลือ {progress.total - progress.done}
-        </p>
-        <ul className="mt-4 space-y-1.5 text-sm">
-          {progress.parts.map((part, i) => (
-            <li key={part.key} className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full" style={{ background: STONE[i] }} />
-              <span className="flex-1 text-fg-2">{part.label}</span>
-              <span className="text-xs text-muted tabular-nums">
-                {part.done}/{part.total}
-              </span>
-            </li>
-          ))}
-        </ul>
+      <div className="grid items-center gap-6 md:grid-cols-[1fr_auto_minmax(220px,300px)]">
+        <div>
+          {isToday && (
+            <p className="mb-2 text-sm font-medium text-fg-2">
+              <span className="animate-wave mr-1">{hello.emoji}</span> {hello.text}
+              {name && <>, {name}</>}
+            </p>
+          )}
+          <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">{weekday}</h1>
+          <p className="mt-2 text-sm text-muted">
+            {formatDate(date, 'medium')} · {isToday ? 'วันนี้' : date < today ? 'ย้อนดู' : 'วางแผนล่วงหน้า'}
+          </p>
+          {mood && <p className="mt-4 inline-flex rounded-full bg-surface/70 px-3 py-1 text-xs text-fg-2 ring-1 ring-border/60 backdrop-blur">{mood}</p>}
+        </div>
+        <Stones parts={progress.parts} className="hidden md:block" />
+        <div>
+          <div className="flex items-center gap-4 md:block">
+            <Stones parts={progress.parts} className="h-24 w-20 shrink-0 md:hidden" />
+            <div>
+              <div className={cn('text-5xl font-semibold tracking-tight tabular-nums sm:text-6xl', pct === 100 && 'text-shimmer')}>{shown}%</div>
+              <p className="mt-1 text-xs text-muted">
+                เสร็จ {progress.done} จาก {progress.total} · เหลือ {progress.total - progress.done}
+              </p>
+            </div>
+          </div>
+          <ul className="mt-4 space-y-2 text-sm">
+            {progress.parts.map((part, i) => (
+              <li key={part.key} className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-full ring-2 ring-surface" style={{ background: STONE[i] }} />
+                <span className="flex-1 truncate text-fg-2">{part.label}</span>
+                <span className="w-14 shrink-0 sm:w-16">
+                  <SoftBar value={part.total ? part.done / part.total : 0} color={STONE[i]} />
+                </span>
+                <span className="w-9 text-right text-xs text-muted tabular-nums">
+                  {part.done}/{part.total}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   )
 }
 
 /** Stacked pebbles – each stone fills left-to-right with that area's completion. */
-function Stones({ parts }: { parts: DayProgress['parts'] }) {
+function Stones({ parts, className }: { parts: DayProgress['parts']; className?: string }) {
+  const uid = useId()
   const sizes = [
     { w: 120, h: 34 },
     { w: 100, h: 30 },
@@ -124,14 +215,14 @@ function Stones({ parts }: { parts: DayProgress['parts'] }) {
   const W = 140
   const tops = sizes.reduce<number[]>((acc, s, i) => [...acc, (i ? acc[i - 1] : 150) - (s.h - 3)], [])
   return (
-    <svg viewBox={`0 0 ${W} 160`} className="mx-auto h-28 w-24 sm:h-40 sm:w-36" aria-hidden>
+    <svg viewBox={`0 0 ${W} 160`} className={cn('mx-auto h-40 w-36', className)} aria-hidden>
       <ellipse cx={W / 2} cy={154} rx={62} ry={5} fill="currentColor" className="text-fg/10" />
       {parts.map((part, i) => {
         const { w, h } = sizes[i]
         const y = tops[i]
         const x = (W - w) / 2
         const ratio = part.total ? part.done / part.total : 0
-        const id = `stone-${i}`
+        const id = `stone-${uid}-${i}`
         return (
           <g key={part.key}>
             <defs>
@@ -158,7 +249,7 @@ function Ring({ value, active, children }: { value: number; active: boolean; chi
   return (
     <span className="relative grid place-items-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90" aria-hidden>
-        <circle cx={17} cy={17} r={r} fill="none" strokeWidth={2.5} stroke={active ? 'rgb(255 255 255 / .25)' : 'var(--surface-3)'} />
+        <circle cx={17} cy={17} r={r} fill="none" strokeWidth={2.5} stroke={active ? 'color-mix(in srgb, var(--bg) 25%, transparent)' : 'var(--surface-3)'} />
         <circle
           cx={17}
           cy={17}
@@ -168,7 +259,10 @@ function Ring({ value, active, children }: { value: number; active: boolean; chi
           strokeLinecap="round"
           strokeDasharray={c}
           strokeDashoffset={c * (1 - value)}
-          stroke={active ? '#fff' : 'var(--fg)'}
+          stroke={active ? 'var(--bg)' : value >= 1 ? '#7fae86' : 'var(--fg)'}
+          style={{
+            transition: 'stroke-dashoffset .7s cubic-bezier(.2,.8,.2,1)',
+          }}
         />
       </svg>
       <span className="absolute text-xs font-semibold tabular-nums">{children}</span>
@@ -218,8 +312,8 @@ function WeekStrip({
               onClick={() => onSelect(d)}
               aria-pressed={active}
               className={cn(
-                'flex flex-col items-center gap-1.5 rounded-2xl py-3 text-xs transition-colors',
-                active ? 'bg-fg text-bg' : 'bg-surface shadow-card ring-1 ring-border/60 hover:bg-surface-2',
+                'flex flex-col items-center gap-1.5 rounded-2xl py-3 text-xs transition-all duration-300 active:scale-95',
+                active ? 'scale-[1.04] bg-fg text-bg shadow-pop' : 'bg-surface/90 shadow-card ring-1 ring-border/60 hover:-translate-y-0.5 hover:bg-surface',
                 d === today && !active && 'ring-2 ring-fg/40',
               )}
             >
@@ -249,36 +343,51 @@ function CategoryCards({ cards, date }: { cards: AreaCardData[]; date: LocalDate
       </section>
     )
   return (
-    <section
-      className={cn(
-        softCard,
-        'grid divide-y divide-border/70 md:divide-x md:divide-y-0',
-        ['', 'md:grid-cols-1', 'md:grid-cols-2', 'md:grid-cols-3'][cards.length],
-      )}
-    >
+    <section className={cn('grid gap-4', ['', 'md:grid-cols-1', 'md:grid-cols-2', 'md:grid-cols-3'][cards.length])}>
       {cards.map((c, i) => {
         const pct = Math.round(c.value * 100)
+        const color = STONE[[2, 0, 1][i]]
         return (
-          <div key={c.key} className="flex flex-col p-5">
-            <div className="flex items-baseline justify-between">
-              <h3 className="font-semibold">{c.title}</h3>
+          <div
+            key={c.key}
+            className={cn(softCard, lift, 'flex flex-col p-5')}
+            style={{
+              backgroundImage: `linear-gradient(160deg, ${color}2e 0%, transparent 45%)`,
+            }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="flex items-center gap-2 font-semibold">
+                <span
+                  className="h-3 w-3 rounded-full"
+                  style={{
+                    background: color,
+                    boxShadow: `0 0 0 4px ${color}33`,
+                  }}
+                />
+                {c.title}
+              </h3>
               <span className="text-2xl font-semibold tabular-nums">{pct}%</span>
             </div>
-            <div className="mt-2">
-              <SoftBar value={c.value} color={STONE[[2, 0, 1][i]]} />
+            <div className="mt-3">
+              <SoftBar value={c.value} color={color} />
             </div>
             <p className="mt-2 text-xs text-muted">{c.sub}</p>
             <ul className="mt-2 flex-1 space-y-1 text-sm">
               {c.lines.slice(0, 4).map((l) => (
                 <li key={l.id} className={cn('flex items-center gap-2', l.done && 'text-muted line-through')}>
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-fg/40" />
+                  <span
+                    className="h-1.5 w-1.5 shrink-0 rounded-full"
+                    style={{
+                      background: l.done ? 'var(--border-strong)' : color,
+                    }}
+                  />
                   <span className="truncate">{l.text}</span>
                   {l.right && <span className="ml-auto shrink-0 text-xs text-muted no-underline">{l.right}</span>}
                 </li>
               ))}
             </ul>
-            <Link to={c.to} className="mt-3 inline-flex items-center gap-1 text-xs text-muted hover:text-fg">
-              เปิด <ArrowRight className="h-3 w-3" />
+            <Link to={c.to} className="group mt-3 inline-flex items-center gap-1 text-xs text-muted hover:text-fg">
+              เปิด <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-1" />
             </Link>
           </div>
         )
@@ -351,10 +460,7 @@ function Trackers({ habits, idx, date }: { habits: Habit[]; idx: Map<string, num
             </div>
             <button className="mt-2 flex flex-wrap gap-1" onClick={() => check(h)} aria-label={`เช็กอิน ${h.name}`}>
               {Array.from({ length: Math.min(h.target, 12) }, (_, i) => (
-                <Droplet
-                  key={i}
-                  className={cn('h-5 w-5 transition-colors', i < n ? 'fill-[#7fb3d9] text-[#7fb3d9]' : 'text-border-strong')}
-                />
+                <Droplet key={i} className={cn('h-5 w-5 transition-colors', i < n ? 'fill-[#7fb3d9] text-[#7fb3d9]' : 'text-border-strong')} />
               ))}
             </button>
           </div>

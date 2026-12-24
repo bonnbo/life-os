@@ -2,11 +2,14 @@
 import type { ReactNode } from 'react'
 import { Check, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { burstFrom, haptic } from '@/lib/celebrate'
 
 /** Warm "stone" palette: green, pink, orange, sand. */
 export const STONE = ['#7fae86', '#e89aa0', '#ef8a3c', '#d8cbb8'] as const
 
-export const softCard = 'rounded-[28px] bg-surface shadow-card ring-1 ring-border/60'
+export const softCard = 'rounded-[28px] bg-surface/90 shadow-card ring-1 ring-border/60'
+/** add to clickable cards: gentle lift on hover */
+export const lift = 'transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-pop'
 
 export function SoftHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
@@ -38,13 +41,13 @@ export function Panel({
   className?: string
 }) {
   return (
-    <section className={cn(softCard, 'p-5', className)}>
+    <section className={cn(softCard, 'animate-rise p-5', className)}>
       <header className="mb-3 flex items-center gap-2">
         <h2 className="flex-1 font-semibold">{title}</h2>
         {count && <span className="text-xs text-muted tabular-nums">{count}</span>}
         {action}
         {onAdd && (
-          <button onClick={onAdd} className="grid h-7 w-7 place-items-center rounded-full bg-fg text-bg" aria-label={addLabel ?? 'เพิ่ม'}>
+          <button onClick={onAdd} className="grid h-7 w-7 place-items-center rounded-full bg-fg text-bg transition-transform hover:rotate-90 hover:scale-110 active:scale-90" aria-label={addLabel ?? 'เพิ่ม'}>
             <Plus className="h-4 w-4" />
           </button>
         )}
@@ -58,15 +61,19 @@ export function Tick({ done, onClick, label }: { done: boolean; onClick: () => v
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={(e) => {
+        if (!done) burstFrom(e.currentTarget)
+        else haptic()
+        onClick()
+      }}
       aria-pressed={done}
       aria-label={label}
       className={cn(
-        'grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 transition-colors',
-        done ? 'border-[#7fae86] bg-[#7fae86] text-white' : 'border-border-strong hover:border-fg/50',
+        'grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 transition-all duration-200 active:scale-90',
+        done ? 'border-[#7fae86] bg-[#7fae86] text-white shadow-[0_0_0_4px_rgb(127_174_134/0.18)]' : 'border-border-strong hover:scale-110 hover:border-[#7fae86]',
       )}
     >
-      {done && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+      {done && <Check className="animate-tick h-3.5 w-3.5" strokeWidth={3} />}
     </button>
   )
 }
@@ -101,7 +108,7 @@ export function Chip({ active, onClick, children, color }: { active: boolean; on
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        'inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs transition-colors',
+        'inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs transition-all active:scale-95',
         active ? 'bg-fg text-bg' : 'bg-surface-2 text-fg-2 hover:bg-surface-3',
       )}
     >
@@ -116,7 +123,7 @@ export function SoftBar({ value, color }: { value: number; color: string }) {
   const v = Math.max(0, Math.min(1, value || 0))
   return (
     <div className="h-1.5 overflow-hidden rounded-full bg-surface-3" role="progressbar" aria-valuenow={Math.round(v * 100)} aria-valuemin={0} aria-valuemax={100}>
-      <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${v * 100}%`, background: color }} />
+      <div className="h-full rounded-full transition-[width] duration-700 ease-out" style={{ width: `${v * 100}%`, background: `linear-gradient(90deg, ${color}cc, ${color})` }} />
     </div>
   )
 }

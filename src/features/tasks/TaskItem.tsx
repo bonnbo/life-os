@@ -10,6 +10,7 @@ import { deleteTask, duplicateTask, setTaskStatus, toggleTaskDone } from '@/serv
 import { isOverdue } from '@/lib/analytics'
 import { relativeDay } from '@/lib/date'
 import { cn } from '@/lib/utils'
+import { burstFrom, haptic } from '@/lib/celebrate'
 
 export const PRIORITY_TONE = { high: 'danger', medium: 'warning', low: 'neutral' } as const
 
@@ -73,15 +74,19 @@ export function TaskCheckbox({ task, onToggle }: { task: Task; onToggle: () => v
   return (
     <button
       type="button"
-      onClick={onToggle}
+      onClick={(e) => {
+        if (!done) burstFrom(e.currentTarget)
+        else haptic()
+        onToggle()
+      }}
       aria-label={done ? `ยกเลิกเสร็จ: ${task.title}` : `ทำเครื่องหมายเสร็จ: ${task.title}`}
       aria-pressed={done}
       className={cn(
-        'grid h-5 w-5 shrink-0 place-items-center rounded-md border-2 transition-colors',
+        'grid h-5 w-5 shrink-0 place-items-center rounded-md border-2 transition-all duration-200 active:scale-90',
         done ? 'border-success bg-success text-white' : task.status === 'in_progress' ? 'border-info' : 'border-border-strong hover:border-accent',
       )}
     >
-      {done && <Check className="h-3 w-3" strokeWidth={3} />}
+      {done && <Check className="animate-tick h-3 w-3" strokeWidth={3} />}
       {!done && task.status === 'in_progress' && <span className="h-2 w-2 rounded-sm bg-info" />}
     </button>
   )

@@ -279,7 +279,7 @@ function UpdateBanner() {
   const { needRefresh } = usePwa()
   if (!needRefresh) return null
   return (
-    <div role="status" className="animate-pop-in fixed inset-x-4 bottom-20 z-[55] mx-auto flex max-w-md items-center gap-3 rounded-xl border border-accent/40 bg-surface px-4 py-3 text-sm shadow-pop lg:bottom-6">
+    <div role="status" className="animate-pop-in fixed inset-x-4 bottom-28 z-[55] mx-auto flex max-w-md items-center gap-3 rounded-xl border border-accent/40 bg-surface px-4 py-3 text-sm shadow-pop lg:bottom-6">
       <span className="flex-1">มีเวอร์ชันใหม่ของแอปพร้อมใช้งาน</span>
       <Button variant="ghost" size="sm" onClick={dismissUpdate}>
         ภายหลัง
@@ -342,7 +342,7 @@ export function Layout() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 bg-bg/85 backdrop-blur-md">
+        <header className="sticky top-0 z-30 bg-bg/70 backdrop-blur-xl">
           <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:px-6">
             <Button variant="ghost" size="icon" className="xl:hidden" onClick={() => setMobileNav(true)} aria-label="เปิดเมนู">
               <Menu className="h-5 w-5" />
@@ -370,22 +370,36 @@ export function Layout() {
             </div>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 pb-24 sm:px-6 lg:pb-10">
-          <Outlet />
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 pb-28 sm:px-6 lg:pb-10">
+          <div key={location.pathname} className="animate-page">
+            <Outlet />
+          </div>
         </main>
       </div>
 
-      {/* Mobile bottom nav */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="เมนูด่วน">
+      {/* Mobile bottom nav – floating glass pill */}
+      <nav
+        className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto grid max-w-md grid-cols-5 gap-1 rounded-[26px] bg-surface/80 p-1.5 shadow-pop ring-1 ring-border/70 backdrop-blur-xl lg:hidden"
+        aria-label="เมนูด่วน"
+      >
         {NAV.filter((n) => n.mobile).map((n) => (
           <NavLink
             key={n.to}
             to={n.to}
             end={n.to === '/'}
-            className={({ isActive }) => cn('flex flex-col items-center gap-0.5 py-2 text-[10px]', isActive ? 'text-accent' : 'text-muted')}
+            className={({ isActive }) =>
+              cn(
+                'flex flex-col items-center gap-0.5 rounded-[20px] py-1.5 text-[10px] transition-all duration-300 active:scale-90',
+                isActive ? 'bg-fg text-bg shadow-card' : 'text-muted',
+              )
+            }
           >
-            <n.icon className="h-5 w-5" />
-            {n.short}
+            {({ isActive }) => (
+              <>
+                <n.icon className={cn('h-5 w-5 transition-transform duration-300', isActive && '-translate-y-px scale-110')} strokeWidth={isActive ? 2.25 : 1.75} />
+                {n.short}
+              </>
+            )}
           </NavLink>
         ))}
       </nav>
