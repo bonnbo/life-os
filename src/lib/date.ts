@@ -217,3 +217,16 @@ export function timeToMinutes(t: string): number {
 export function nowISO() {
   return new Date().toISOString()
 }
+
+/** "เมื่อกี้" · "2 นาทีก่อน" · "3 ชม.ก่อน" · "เมื่อวาน" */
+export function agoText(iso: string | null, now = Date.now()): string {
+  if (!iso) return 'ยังไม่เคยซิงค์'
+  const s = Math.max(0, Math.round((now - Date.parse(iso)) / 1000))
+  if (s < 45) return 'เมื่อกี้'
+  const m = Math.round(s / 60)
+  if (m < 60) return `${m} นาทีก่อน`
+  const h = Math.round(m / 60)
+  if (h < 24) return `${h} ชม.ก่อน`
+  const d = Math.round(h / 24)
+  return d === 1 ? 'เมื่อวาน' : `${d} วันก่อน`
+}

@@ -10,6 +10,8 @@ import { useToast } from '@/components/feedback'
 import { CardSkeleton } from '@/components/ui/primitives'
 import { lift, Panel, softCard, SoftBar, STONE, Tick } from '@/components/ui/soft'
 import { useTaskActions } from '@/features/tasks/TaskItem'
+import { useTaskSwipe } from '@/features/tasks/useTaskSwipe'
+import { SwipeRow } from '@/components/ui/SwipeRow'
 import { habitCount, isHabitDone, isHabitScheduled, logIndex, isHealthCheckedIn } from '@/lib/analytics'
 import { addDays, eachDay, formatDate, nowTime, startOfWeek, weekdayLong, type LocalDate } from '@/lib/date'
 import { celebrate } from '@/lib/celebrate'
@@ -417,18 +419,29 @@ function Schedule({ tasks, date }: { tasks: Task[]; date: LocalDate }) {
       ) : (
         <ul className="space-y-1">
           {list.map((t) => (
-            <li key={t.id} className="flex items-start gap-3 rounded-xl px-1 py-2 hover:bg-surface-2/60">
-              <Tick done={t.status === 'completed'} onClick={() => actions.toggle(t)} label={t.title} />
-              <span className="w-12 shrink-0 pt-0.5 text-xs text-muted tabular-nums">{t.startTime ?? '—'}</span>
-              <button className="min-w-0 flex-1 text-left" onClick={() => actions.edit(t)}>
-                <span className={cn('block text-sm', t.status === 'completed' && 'text-muted line-through')}>{t.title}</span>
-                {t.notes && <span className="block truncate text-xs text-muted">{t.notes}</span>}
-              </button>
-            </li>
+            <ScheduleRow key={t.id} task={t} actions={actions} />
           ))}
         </ul>
       )}
     </Panel>
+  )
+}
+
+function ScheduleRow({ task: t, actions }: { task: Task; actions: ReturnType<typeof useTaskActions> }) {
+  const swipe = useTaskSwipe(t)
+  return (
+    <li>
+      <SwipeRow start={swipe.start} end={swipe.end} className="rounded-xl">
+        <div className="flex items-start gap-3 rounded-xl px-1 py-2 hover:bg-surface-2/60">
+          <Tick done={t.status === 'completed'} onClick={() => actions.toggle(t)} label={t.title} />
+          <span className="w-12 shrink-0 pt-0.5 text-xs text-muted tabular-nums">{t.startTime ?? '—'}</span>
+          <button className="min-w-0 flex-1 text-left" onClick={() => actions.edit(t)}>
+            <span className={cn('block text-sm', t.status === 'completed' && 'text-muted line-through')}>{t.title}</span>
+            {t.notes && <span className="block truncate text-xs text-muted">{t.notes}</span>}
+          </button>
+        </div>
+      </SwipeRow>
+    </li>
   )
 }
 

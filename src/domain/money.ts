@@ -92,8 +92,10 @@ export const MoneySettingsSchema = z
     /** warn when a category reaches this share of its budget */
     warnAt: z.number().min(0.1).max(1).default(0.8),
     seeded: z.boolean().default(false),
+    /** one-tap shortcuts typed like quick entry, e.g. "ข้าวเที่ยง 60", "BTS 29 โอน" */
+    quickPresets: z.array(z.string().trim().min(1).max(60)).max(16).default([]),
   })
-  .default({ baseIncome: 0, surplusSaveRate: 0.7, warnAt: 0.8, seeded: false })
+  .default({ baseIncome: 0, surplusSaveRate: 0.7, warnAt: 0.8, seeded: false, quickPresets: [] })
 export type MoneySettings = z.infer<typeof MoneySettingsSchema>
 
 /* ---------------- Seed ----------------

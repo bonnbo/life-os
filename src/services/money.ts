@@ -116,6 +116,30 @@ export async function deleteExpense(id: string) {
   await db.expenses.delete(id)
 }
 
+/** Change category / payment method of many expenses at once. Returns the previous rows (for undo). */
+export async function bulkUpdateExpenses(ids: string[], patch: Pick<Partial<Expense>, 'categoryId' | 'paymentMethod'>): Promise<Expense[]> {
+  if (patch.categoryId) await categoryOrThrow(patch.categoryId)
+  return db.transaction('rw', db.expenses, async () => {
+    const prev = (await db.expenses.bulkGet(ids)).filter((e): e is Expense => !!e)
+    await db.expenses.bulkPut(prev.map((e) => mergeEntity(ExpenseSchema, e, patch)))
+    return prev
+  })
+}
+
+/** Delete many expenses. Returns the deleted rows (for undo). */
+export async function bulkDeleteExpenses(ids: string[]): Promise<Expense[]> {
+  return db.transaction('rw', db.expenses, async () => {
+    const prev = (await db.expenses.bulkGet(ids)).filter((e): e is Expense => !!e)
+    await db.expenses.bulkDelete(ids)
+    return prev
+  })
+}
+
+/** Put rows back exactly as they were (undo). */
+export async function restoreExpenses(rows: Expense[]) {
+  await db.expenses.bulkPut(rows)
+}
+
 /** Count of entries in a category this month (for per-month limits). */
 export async function categoryUsage(categoryId: string, month: string, excludeId?: string) {
   return spentInCategoryMonth(categoryId, month, excludeId)

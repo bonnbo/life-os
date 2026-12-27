@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ShieldCheck } from 'lucide-react'
 import { db } from '@/db/db'
@@ -10,7 +10,7 @@ import { useApp } from '@/app/AppProvider'
 import { ValidationError } from '@/services/core'
 import { DuplicateSlipError } from '@/services/money'
 import { nowTime } from '@/lib/date'
-import { parseAmount, sanitizePayee } from '@/lib/money'
+import { lastUsed, parseAmount, sanitizePayee } from '@/lib/money'
 import { useSaveExpense } from './useSaveExpense'
 
 export type ExpenseDraft = Partial<Expense>
@@ -39,6 +39,12 @@ export function ExpenseFields({ initial, onDone, onCancel, submitLabel }: { init
     paymentMethod: (initial?.paymentMethod ?? '') as PaymentMethod | '',
     note: initial?.note ?? '',
   })
+  // new entry: pre-select the category + payment method used last time (until the user picks one)
+  const recent = useLiveQuery(() => (editing || initial?.categoryId ? [] : db.expenses.orderBy('paidAt').reverse().limit(60).toArray()), [editing])
+  const last = useMemo(() => lastUsed(recent ?? []), [recent])
+  const [methodTouched, setMethodTouched] = useState(editing || !!initial?.paymentMethod)
+  const categoryId = v.categoryId || last?.categoryId || ''
+  const paymentMethod = methodTouched ? v.paymentMethod : v.paymentMethod || last?.paymentMethod || ''
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
   const set = <K extends keyof typeof v>(k: K, val: (typeof v)[K]) => {
@@ -50,18 +56,18 @@ export function ExpenseFields({ initial, onDone, onCancel, submitLabel }: { init
     e.preventDefault()
     const amount = parseAmount(v.amount)
     if (amount === null || amount <= 0) return setErrors({ amount: 'กรุณาใส่ยอดเงินที่ถูกต้อง' })
-    if (!v.categoryId) return setErrors({ categoryId: 'กรุณาเลือกหมวด' })
-    const catName = cats?.find((c) => c.id === v.categoryId)?.name
+    if (!categoryId) return setErrors({ categoryId: 'กรุณาเลือกหมวด' })
+    const catName = cats?.find((c) => c.id === categoryId)?.name
     setSaving(true)
     try {
       const r = await save(
         {
           paidAt: v.time ? `${v.date}T${v.time}` : v.date,
           amount,
-          categoryId: v.categoryId,
+          categoryId,
           // privacy: never store a private person's name
           merchant: sanitizePayee(v.merchant, catName),
-          paymentMethod: v.paymentMethod || null,
+          paymentMethod: paymentMethod || null,
           note: v.note,
           slipRef: initial?.slipRef ?? null,
           source: initial?.source ?? 'manual',
@@ -82,12 +88,20 @@ export function ExpenseFields({ initial, onDone, onCancel, submitLabel }: { init
       <div className="grid grid-cols-[1fr_auto] gap-3">
         <Field label="ยอด (บาท)" required error={errors.amount}>
           {(id) => (
-            <Input id={id} data-autofocus inputMode="decimal" value={v.amount} onChange={(e) => set('amount', e.target.value)} placeholder="0.00" invalid={!!errors.amount} className="text-lg font-semibold tabular-nums" />
+            <Input id={id} data-autofocus inputMode="decimal" enterKeyHint="next" autoComplete="off" value={v.amount} onChange={(e) => set('amount', e.target.value)} placeholder="0.00" invalid={!!errors.amount} className="text-lg font-semibold tabular-nums" />
           )}
         </Field>
         <Field label="วิธีจ่าย">
           {(id) => (
-            <Select id={id} value={v.paymentMethod} onChange={(e) => set('paymentMethod', e.target.value as PaymentMethod | '')} className="w-36">
+            <Select
+              id={id}
+              value={paymentMethod}
+              onChange={(e) => {
+                setMethodTouched(true)
+                set('paymentMethod', e.target.value as PaymentMethod | '')
+              }}
+              className="w-36"
+            >
               <option value="">ไม่ระบุ</option>
               {PAYMENT_METHODS.map((m) => (
                 <option key={m} value={m}>
@@ -104,10 +118,10 @@ export function ExpenseFields({ initial, onDone, onCancel, submitLabel }: { init
             <button
               type="button"
               role="radio"
-              aria-checked={v.categoryId === c.id}
+              aria-checked={categoryId === c.id}
               key={c.id}
               onClick={() => set('categoryId', c.id)}
-              className={`rounded-lg border px-2.5 py-1.5 text-xs ${v.categoryId === c.id ? 'border-accent bg-accent-soft text-accent' : 'border-border text-fg-2 hover:bg-surface-2'}`}
+              className={`rounded-lg border px-2.5 py-1.5 text-xs ${categoryId === c.id ? 'border-accent bg-accent-soft text-accent' : 'border-border text-fg-2 hover:bg-surface-2'}`}
             >
               {c.icon} {c.name}
             </button>

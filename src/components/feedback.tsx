@@ -77,7 +77,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
       <ConfirmCtx.Provider value={confirm}>
         {children}
         <div
-          className="pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex flex-col items-center gap-2 px-4 sm:right-4 sm:left-auto sm:items-end"
+          className="pointer-events-none fixed inset-x-0 top-[4.5rem] z-[60] flex flex-col items-center gap-2 px-4 lg:top-auto lg:right-6 lg:bottom-24 lg:left-auto lg:items-end"
           aria-live="polite"
         >
           {toasts.map((t) => (

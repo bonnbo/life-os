@@ -4,7 +4,8 @@ import { useApp } from '@/app/AppProvider'
 import { Card, CardHeader, CardSkeleton } from '@/components/ui/primitives'
 import { fmtBaht, monthOf } from '@/lib/money'
 import { cn } from '@/lib/utils'
-import { STATUS_BAR, useMonthSummary } from './MonthView'
+import { useMonthSummary } from './MonthView'
+import { remainingText, STATUS_BAR } from './budgetStatus'
 
 /** Dashboard widget: this month's budget at a glance. */
 export function MoneyWidget() {
@@ -30,14 +31,14 @@ export function MoneyWidget() {
         ) : (
           <>
             <div className="flex items-baseline justify-between">
-              <span className="text-2xl font-semibold tabular-nums">{fmtBaht(s.spent)}</span>
-              <span className="text-xs text-muted">จาก {fmtBaht(s.budget)}</span>
+              <span className="money text-2xl font-semibold tabular-nums">{fmtBaht(s.spent)}</span>
+              <span className="money text-xs text-muted">จาก {fmtBaht(s.budget)}</span>
             </div>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-3" role="progressbar" aria-label="ใช้ไปเทียบงบ" aria-valuenow={Math.round(pct * 100)} aria-valuemin={0} aria-valuemax={100}>
-              <div className={cn('h-full rounded-full', pct > 1 ? 'bg-danger' : pct >= 0.8 ? 'bg-warning' : 'bg-accent')} style={{ width: `${Math.min(100, pct * 100)}%` }} />
+              <div className={cn('h-full rounded-full', pct > 1 ? 'bg-danger' : pct >= 0.8 ? 'bg-[#e0a92e]' : 'bg-[#4f9a5e]')} style={{ width: `${Math.min(100, pct * 100)}%` }} />
             </div>
             <p className="mt-1 text-xs text-muted">
-              เหลืองบ <b className={cn('tabular-nums', s.remainingBudget < 0 ? 'text-danger' : 'text-fg')}>{fmtBaht(s.remainingBudget)}</b>
+              เหลืองบ <b className={cn('money tabular-nums', s.remainingBudget < 0 ? 'text-danger' : 'text-fg')}>{fmtBaht(s.remainingBudget)}</b>
               {s.suggestedSaving !== null && s.suggestedSaving > 0 && <> · ควรออมเพิ่ม <b className="text-success tabular-nums">{fmtBaht(s.suggestedSaving)}</b></>}
             </p>
             <ul className="mt-3 grid gap-2">
@@ -50,7 +51,7 @@ export function MoneyWidget() {
                       <span>
                         {r.category.icon} {r.category.name}
                       </span>
-                      <span className={cn('tabular-nums', r.status === 'over' ? 'font-semibold text-danger' : 'text-warning')}>{Math.round((r.pct ?? 1) * 100)}%</span>
+                      <span className={cn('money tabular-nums', r.status === 'over' ? 'font-semibold text-danger' : 'text-warning')}>{remainingText(r)}</span>
                     </div>
                     <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-3">
                       <div className={cn('h-full rounded-full', STATUS_BAR[r.status])} style={{ width: `${Math.min(100, (r.pct ?? 1) * 100)}%` }} />

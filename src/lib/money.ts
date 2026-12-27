@@ -337,6 +337,50 @@ export function parseQuickEntry(
   return { amount, merchant, categoryId, paymentMethod, date }
 }
 
+export interface FrequentItem {
+  merchant: string
+  amount: number
+  categoryId: string
+  paymentMethod: PaymentMethod | null
+  count: number
+  /** the same thing written as quick entry text, e.g. "ข้าวเที่ยง 60" */
+  text: string
+}
+
+/**
+ * Most repeated (merchant, amount, category) combos in the recent history –
+ * candidates for one-tap shortcuts. Needs at least `minCount` repeats.
+ */
+export function frequentItems(
+  history: Pick<Expense, 'merchant' | 'amount' | 'categoryId' | 'paymentMethod' | 'paidAt'>[],
+  opts: { since?: string; limit?: number; minCount?: number } = {},
+): FrequentItem[] {
+  const { since = '', limit = 8, minCount = 2 } = opts
+  const groups = new Map<string, FrequentItem & { last: string }>()
+  for (const e of history) {
+    if (!e.merchant.trim() || e.paidAt < since) continue
+    const key = `${norm(e.merchant)}|${toSatang(e.amount)}|${e.categoryId}`
+    const g = groups.get(key)
+    if (g) {
+      g.count++
+      if (e.paidAt > g.last) Object.assign(g, { last: e.paidAt, paymentMethod: e.paymentMethod, merchant: e.merchant.trim() })
+    } else {
+      groups.set(key, { merchant: e.merchant.trim(), amount: e.amount, categoryId: e.categoryId, paymentMethod: e.paymentMethod, count: 1, last: e.paidAt, text: '' })
+    }
+  }
+  return [...groups.values()]
+    .filter((g) => g.count >= minCount)
+    .sort((a, b) => b.count - a.count || b.last.localeCompare(a.last))
+    .slice(0, limit)
+    .map(({ last: _last, ...g }) => ({ ...g, text: `${g.merchant} ${fmtBaht(g.amount).replace(/,/g, '')}` }))
+}
+
+/** Category + payment method of the most recent hand-entered expense (to pre-fill new ones). */
+export function lastUsed(history: Pick<Expense, 'categoryId' | 'paymentMethod' | 'paidAt' | 'source' | 'createdAt'>[]) {
+  const recent = history.filter((e) => e.source === 'manual' || e.source === 'quick').sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
+  return recent ? { categoryId: recent.categoryId, paymentMethod: recent.paymentMethod } : null
+}
+
 /* ======================= privacy: payee names ======================= */
 
 const PERSON_TITLE = /^(นาย|นางสาว|นาง|น\.ส\.?|ด\.ช\.?|ด\.ญ\.?|เด็กชาย|เด็กหญิง|mr\.?|mrs\.?|ms\.?|miss)(\s|$|(?=[ก-๙]))/i

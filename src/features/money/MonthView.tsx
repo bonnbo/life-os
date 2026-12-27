@@ -1,21 +1,18 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronLeft, ChevronRight, PiggyBank, Pencil, ReceiptText, Trash2, Wallet } from 'lucide-react'
+import { ChevronLeft, ChevronRight, PiggyBank, ReceiptText, Wallet } from 'lucide-react'
 import { db } from '@/db/db'
-import type { Expense } from '@/domain/money'
 import { useApp } from '@/app/AppProvider'
-import { useDialogs } from '@/app/DialogProvider'
-import { Badge, Button, Card, CardHeader, CardSkeleton, EmptyState } from '@/components/ui/primitives'
+import { Button, Card, CardHeader, CardSkeleton } from '@/components/ui/primitives'
 import { Input } from '@/components/ui/form'
-import { useConfirm, useToast } from '@/components/feedback'
-import { formatDate } from '@/lib/date'
-import { addMonthsYM, fmtBaht, monthLabel, monthOf, monthSummary, parseAmount, type BudgetStatus } from '@/lib/money'
+import { useToast } from '@/components/feedback'
+import { addMonthsYM, fmtBaht, monthLabel, monthOf, monthSummary, parseAmount } from '@/lib/money'
 import { cn } from '@/lib/utils'
-import { deleteExpense, setIncome } from '@/services/money'
+import { setIncome } from '@/services/money'
 import { QuickEntry } from './QuickEntry'
-
-export const STATUS_BAR: Record<BudgetStatus, string> = { ok: 'bg-accent', warn: 'bg-warning', over: 'bg-danger', none: 'bg-surface-3' }
+import { TransactionList } from './TransactionList'
+import { remainingText, STATUS_COLOR } from './budgetStatus'
 
 export function useMonthSummary(month: string) {
   const { settings } = useApp()
@@ -42,22 +39,15 @@ export function MonthView() {
   const current = monthOf(today)
   const [month, setMonth] = useState(current)
   const [catFilter, setCatFilter] = useState<string | null>(null)
+  const [showIdle, setShowIdle] = useState(false)
   const d = useMonthSummary(month)
-  const dialogs = useDialogs()
-  const toast = useToast()
-  const confirm = useConfirm()
 
   if (!d) return <Card><CardSkeleton rows={6} /></Card>
   const s = d.summary
   const catById = new Map(d.categories.map((c) => [c.id, c]))
   const list = [...d.expenses].filter((e) => !catFilter || e.categoryId === catFilter).sort((a, b) => b.paidAt.localeCompare(a.paidAt))
   const pctAll = s.budget > 0 ? s.spent / s.budget : 0
-
-  const remove = async (e: Expense) => {
-    if (!(await confirm({ title: 'ลบรายการนี้?', message: `${fmtBaht(e.amount)} บาท · ${e.merchant || catById.get(e.categoryId)?.name}`, confirmLabel: 'ลบ', danger: true }))) return
-    await deleteExpense(e.id).catch(toast.error)
-    toast.success('ลบแล้ว', { label: 'เลิกทำ', onClick: () => void db.expenses.put(e) })
-  }
+  const idle = s.rows.filter((r) => r.budget <= 0 && r.spent <= 0).length
 
   return (
     <div className="grid gap-4">
@@ -94,58 +84,59 @@ export function MonthView() {
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[1.4fr_1fr]">
-        {/* category table */}
+        {/* category budgets: traffic-light bars + baht left */}
         <Card className="overflow-hidden">
           <CardHeader title="งบตามหมวด" subtitle="แตะหมวดเพื่อดูรายการ" icon={<Wallet className="h-4 w-4" />} />
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm sm:min-w-[520px]">
-              <thead>
-                <tr className="border-y border-border text-left text-xs text-muted">
-                  <th className="px-5 py-2 font-medium">หมวด</th>
-                  <th className="px-2 py-2 text-right font-medium">ใช้ไป</th>
-                  <th className="hidden px-2 py-2 text-right font-medium sm:table-cell">งบ</th>
-                  <th className="px-2 py-2 text-right font-medium">คงเหลือ</th>
-                  <th className="px-3 py-2 text-right font-medium sm:w-32 sm:px-5 sm:text-left">%</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {s.rows.map((r) => (
-                  <tr
-                    key={r.category.id}
-                    onClick={() => setCatFilter(catFilter === r.category.id ? null : r.category.id)}
-                    className={cn('cursor-pointer hover:bg-surface-2/60', catFilter === r.category.id && 'bg-accent-soft/40', r.status === 'over' && 'text-danger')}
+          <ul className="grid gap-1 px-3 pb-3">
+            {s.rows.filter((r) => showIdle || r.budget > 0 || r.spent > 0 || r.category.id === catFilter).map((r) => {
+              const pct = r.pct ?? (r.spent ? 1 : 0)
+              const on = catFilter === r.category.id
+              return (
+                <li key={r.category.id}>
+                  <button
+                    type="button"
+                    onClick={() => setCatFilter(on ? null : r.category.id)}
+                    aria-pressed={on}
+                    className={cn('w-full rounded-2xl px-3 py-2.5 text-left transition-colors hover:bg-surface-2/70', on && 'bg-accent-soft/60 ring-1 ring-border-strong')}
                   >
-                    <td className="py-2.5 pr-2 pl-4 sm:px-5">
-                      <span className="mr-1.5">{r.category.icon}</span>
-                      {r.category.name}
-                      {r.count > 0 && <span className="ml-1.5 text-xs text-muted">({r.count})</span>}
-                    </td>
-                    <td className="px-2 py-2.5 text-right font-medium tabular-nums">{r.spent ? fmtBaht(r.spent) : '–'}</td>
-                    <td className="hidden px-2 py-2.5 text-right text-muted tabular-nums sm:table-cell">{fmtBaht(r.budget)}</td>
-                    <td className={cn('px-2 py-2.5 text-right tabular-nums', r.remaining < 0 ? 'font-semibold text-danger' : '')}>{fmtBaht(r.remaining)}</td>
-                    <td className="px-3 py-2.5 sm:px-5">
-                      <div className="flex items-center justify-end gap-2 sm:justify-start">
-                        <div className="hidden h-1.5 flex-1 overflow-hidden rounded-full bg-surface-3 sm:block">
-                          <div className={cn('h-full rounded-full', STATUS_BAR[r.status])} style={{ width: `${Math.min(100, (r.pct ?? (r.spent ? 1 : 0)) * 100)}%` }} />
-                        </div>
-                        <span className={cn('w-10 text-right text-xs tabular-nums', r.status === 'over' ? 'font-semibold text-danger' : r.status === 'warn' ? 'text-warning' : 'text-muted')}>
-                          {r.pct === null ? (r.spent ? '!' : '–') : `${Math.round(r.pct * 100)}%`}
-                        </span>
+                    <div className="flex items-center gap-2 text-sm">
+                      <span className="text-base">{r.category.icon}</span>
+                      <span className="min-w-0 flex-1 truncate font-medium">
+                        {r.category.name}
+                        {r.count > 0 && <span className="ml-1 text-xs font-normal text-muted">({r.count})</span>}
+                      </span>
+                      <span className="money shrink-0 text-xs font-medium" style={{ color: r.status === 'none' ? 'var(--muted)' : STATUS_COLOR[r.status] }}>
+                        {remainingText(r)}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-3">
+                        <div className="h-full rounded-full transition-[width] duration-700 ease-out" style={{ width: `${Math.min(100, pct * 100)}%`, background: STATUS_COLOR[r.status] }} />
                       </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr className="border-t-2 border-border font-semibold">
-                  <td className="px-5 py-2.5">รวม</td>
-                  <td className="px-2 py-2.5 text-right tabular-nums">{fmtBaht(s.spent)}</td>
-                  <td className="hidden px-2 py-2.5 text-right tabular-nums sm:table-cell">{fmtBaht(s.budget)}</td>
-                  <td className={cn('px-2 py-2.5 text-right tabular-nums', s.remainingBudget < 0 && 'text-danger')}>{fmtBaht(s.remainingBudget)}</td>
-                  <td className="px-3 py-2.5 text-right text-xs text-muted sm:px-5 sm:text-left">{Math.round(pctAll * 100)}%</td>
-                </tr>
-              </tfoot>
-            </table>
+                      <span className="money w-28 shrink-0 text-right text-[11px] text-muted tabular-nums">
+                        {fmtBaht(r.spent)}
+                        {r.budget > 0 && ` / ${fmtBaht(r.budget)}`}
+                        {r.pct !== null && ` · ${Math.round(r.pct * 100)}%`}
+                      </span>
+                    </div>
+                  </button>
+                </li>
+              )
+            })}
+            {idle > 0 && (
+              <li>
+                <button type="button" onClick={() => setShowIdle(!showIdle)} className="w-full rounded-xl px-3 py-2 text-left text-xs text-muted hover:bg-surface-2/70 hover:text-fg">
+                  {showIdle ? 'ซ่อนหมวดที่ยังไม่ได้ใช้' : `+ อีก ${idle} หมวดที่ยังไม่ได้ใช้และไม่ได้ตั้งงบ`}
+                </button>
+              </li>
+            )}
+          </ul>
+          <div className="flex items-center justify-between border-t border-border px-5 py-3 text-sm font-semibold">
+            <span>รวม</span>
+            <span className={cn('money tabular-nums', s.remainingBudget < 0 && 'text-danger')}>
+              {fmtBaht(s.spent)} / {fmtBaht(s.budget)} · {remainingText({ spent: s.spent, budget: s.budget, remaining: s.remainingBudget })}
+              <span className="ml-1 text-xs font-normal text-muted">({Math.round(pctAll * 100)}%)</span>
+            </span>
           </div>
         </Card>
 
@@ -158,7 +149,7 @@ export function MonthView() {
                 <li key={e.id} className="flex items-center gap-3">
                   <span className="w-4 text-xs text-muted">{i + 1}</span>
                   <span className="min-w-0 flex-1 truncate">{e.merchant || catById.get(e.categoryId)?.name}</span>
-                  <span className="shrink-0 font-medium tabular-nums">{fmtBaht(e.amount)}</span>
+                  <span className="money shrink-0 font-medium tabular-nums">{fmtBaht(e.amount)}</span>
                 </li>
               ))}
             </ol>
@@ -167,55 +158,18 @@ export function MonthView() {
       </div>
 
       {/* transactions */}
-      <Card>
-        <CardHeader
-          title={catFilter ? `รายการ: ${catById.get(catFilter)?.name}` : 'รายการทั้งหมด'}
-          subtitle={`${list.length} รายการ`}
-          action={
-            catFilter && (
-              <Button variant="ghost" size="sm" onClick={() => setCatFilter(null)}>
-                ดูทั้งหมด
-              </Button>
-            )
-          }
-        />
-        {list.length === 0 ? (
-          <EmptyState compact icon={<Wallet className="h-5 w-5" />} title="ยังไม่มีรายการ" description="พิมพ์ด่วนด้านบน หรืออัปโหลดสลิปในแท็บ “สลิป”" />
-        ) : (
-          <ul className="divide-y divide-border">
-            {list.map((e) => {
-              const c = catById.get(e.categoryId)
-              return (
-                <li key={e.id} className="group flex items-center gap-3 px-5 py-2.5">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-surface-2 text-base">{c?.icon ?? '•'}</span>
-                  <button className="min-w-0 flex-1 text-left" onClick={() => dialogs.openExpense(e)}>
-                    <div className="truncate text-sm text-fg">{e.merchant || c?.name}</div>
-                    <div className="flex flex-wrap gap-x-2 text-xs text-muted">
-                      <span>
-                        {formatDate(e.paidAt.slice(0, 10), 'short')}
-                        {e.paidAt.length > 10 && ` ${e.paidAt.slice(11, 16)}`}
-                      </span>
-                      <span>{c?.name}</span>
-                      {e.paymentMethod && <span>{e.paymentMethod}</span>}
-                      {e.recurringId && <Badge>คงที่</Badge>}
-                      {e.slipRef && <Badge tone="success">สลิป</Badge>}
-                    </div>
-                  </button>
-                  <span className="shrink-0 font-semibold tabular-nums">{fmtBaht(e.amount)}</span>
-                  <div className="flex shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
-                    <Button variant="ghost" size="icon-sm" onClick={() => dialogs.openExpense(e)} aria-label="แก้ไข">
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button variant="ghost" size="icon-sm" onClick={() => remove(e)} aria-label="ลบ" className="hover:text-danger">
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </Card>
+      <TransactionList
+        expenses={list}
+        categories={d.categories}
+        title={catFilter ? `รายการ: ${catById.get(catFilter)?.name}` : 'รายการทั้งหมด'}
+        action={
+          catFilter && (
+            <Button variant="ghost" size="sm" onClick={() => setCatFilter(null)}>
+              ดูทั้งหมด
+            </Button>
+          )
+        }
+      />
     </div>
   )
 }
@@ -273,7 +227,7 @@ function IncomeCard({ month }: { month: string }) {
         <Row label={s.base > 0 ? `ส่วนเกินจากฐาน ${fmtBaht(s.base)}` : 'ส่วนเกินจากฐาน (ยังไม่ได้ตั้งฐาน)'} value={s.surplus === null ? '–' : fmtBaht(s.surplus, { sign: true })} />
         <div className="mt-1 flex items-center justify-between rounded-lg bg-success-soft px-3 py-2">
           <dt className="text-success">ควรโอนเข้าออม ({Math.round(settings.money.surplusSaveRate * 100)}% ของส่วนเกิน)</dt>
-          <dd className="text-lg font-semibold text-success tabular-nums">{s.suggestedSaving === null ? '–' : fmtBaht(s.suggestedSaving)}</dd>
+          <dd className="money text-lg font-semibold text-success tabular-nums">{s.suggestedSaving === null ? '–' : fmtBaht(s.suggestedSaving)}</dd>
         </div>
       </dl>
     </Card>
@@ -284,7 +238,7 @@ function Row({ label, value, muted, tone }: { label: string; value: string; mute
   return (
     <div className="flex items-center justify-between gap-3">
       <dt className="text-muted">{label}</dt>
-      <dd className={cn('font-medium tabular-nums', muted && 'text-muted', tone === 'danger' && 'text-danger')}>{value}</dd>
+      <dd className={cn('money font-medium tabular-nums', muted && 'text-muted', tone === 'danger' && 'text-danger')}>{value}</dd>
     </div>
   )
 }
@@ -304,8 +258,8 @@ function MoneyHero({ summary: s, warnAt }: { summary: ReturnType<typeof monthSum
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="text-xs text-muted">{hasIncome ? 'เหลือใช้เดือนนี้' : 'งบคงเหลือเดือนนี้'}</div>
-          <div className={cn('text-5xl font-semibold tracking-tight tabular-nums', left < 0 && 'text-danger')}>{fmtBaht(left)}</div>
-          <div className="mt-1 text-xs text-muted">
+          <div className={cn('money text-5xl font-semibold tracking-tight tabular-nums', left < 0 && 'text-danger')}>{fmtBaht(left)}</div>
+          <div className="money mt-1 text-xs text-muted">
             {hasIncome ? `รายรับ ${fmtBaht(s.income!)} – ใช้ไป ${fmtBaht(s.spent)}` : `งบ ${fmtBaht(s.budget)} – ใช้ไป ${fmtBaht(s.spent)}`}
           </div>
         </div>
@@ -317,7 +271,7 @@ function MoneyHero({ summary: s, warnAt }: { summary: ReturnType<typeof monthSum
           ].map(([k, v]) => (
             <div key={k} className="rounded-2xl bg-surface-2 px-3 py-2">
               <div className="text-[11px] text-muted">{k}</div>
-              <div className="font-semibold tabular-nums">{v}</div>
+              <div className="money font-semibold tabular-nums">{v}</div>
             </div>
           ))}
         </div>
@@ -332,7 +286,7 @@ function MoneyHero({ summary: s, warnAt }: { summary: ReturnType<typeof monthSum
         ))}
         {left > 0 && <div className="h-full flex-1 bg-[repeating-linear-gradient(135deg,transparent_0_6px,var(--border)_6px_8px)]" title={`เหลือ ${fmtBaht(left)}`} />}
       </div>
-      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+      <ul className="money mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
         {rows.map((r, i) => (
           <li key={r.category.id} className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-sm" style={{ background: SEGMENT[i % SEGMENT.length] }} />

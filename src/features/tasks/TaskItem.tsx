@@ -1,14 +1,16 @@
 import { Check, Clock, Copy, Pencil, Repeat, Target, Trash2 } from 'lucide-react'
+import { SwipeRow } from '@/components/ui/SwipeRow'
+import { useTaskSwipe } from './useTaskSwipe'
 import type { Task, TaskStatus } from '@/domain/schemas'
 import { PRIORITY_LABEL, STATUS_LABEL } from '@/domain/labels'
 import { Badge, Button } from '@/components/ui/primitives'
-import { useConfirm, useToast } from '@/components/feedback'
+import { useToast } from '@/components/feedback'
 import { useDialogs } from '@/app/DialogProvider'
 import { useApp } from '@/app/AppProvider'
 import { db } from '@/db/db'
-import { deleteTask, duplicateTask, setTaskStatus, toggleTaskDone } from '@/services/tasks'
+import { deleteTask, duplicateTask, setTaskStatus, toggleTaskDone, updateTask } from '@/services/tasks'
 import { isOverdue } from '@/lib/analytics'
-import { relativeDay } from '@/lib/date'
+import { addDays, relativeDay } from '@/lib/date'
 import { cn } from '@/lib/utils'
 import { burstFrom, haptic } from '@/lib/celebrate'
 
@@ -16,7 +18,6 @@ export const PRIORITY_TONE = { high: 'danger', medium: 'warning', low: 'neutral'
 
 export function useTaskActions() {
   const toast = useToast()
-  const confirm = useConfirm()
   const dialogs = useDialogs()
   return {
     edit: (t: Task) => dialogs.openTask(t),
@@ -43,25 +44,27 @@ export function useTaskActions() {
         toast.error(e)
       }
     },
+    /** delete right away – a 5 s "เลิกทำ" toast replaces the confirm dialog */
     async remove(t: Task) {
-      const ok = await confirm({
-        title: 'ลบงานนี้?',
-        message: (
-          <>
-            ต้องการลบ <b className="text-fg">“{t.title}”</b> ใช่ไหม
-            {t.seriesId && <span className="mt-1 block text-xs text-muted">นี่คืองานประจำ — จะลบเฉพาะครั้งนี้ (จัดการทั้งชุดได้ที่ Planner → งานประจำ)</span>}
-          </>
-        ),
-        confirmLabel: 'ลบ',
-        danger: true,
-      })
-      if (!ok) return
       try {
         await deleteTask(t.id)
-        toast.success('ลบงานแล้ว', {
+        haptic(15)
+        toast.success(`ลบ “${t.title.length > 24 ? `${t.title.slice(0, 24)}…` : t.title}” แล้ว`, {
           label: 'เลิกทำ',
           onClick: () => void db.tasks.put(t),
         })
+      } catch (e) {
+        toast.error(e)
+      }
+    },
+    /** move to tomorrow (or one day later when it is already in the future) */
+    async tomorrow(t: Task, today: string) {
+      const base = t.date && t.date > today ? t.date : today
+      const date = addDays(base, 1)
+      try {
+        await updateTask(t.id, { date })
+        haptic()
+        toast.success(`เลื่อนไป${relativeDay(date, today)}แล้ว`, { label: 'เลิกทำ', onClick: () => void updateTask(t.id, { date: t.date }) })
       } catch (e) {
         toast.error(e)
       }
@@ -108,7 +111,9 @@ export function TaskItem({
   const done = task.status === 'completed'
   const overdue = isOverdue(task, today)
 
+  const swipe = useTaskSwipe(task)
   return (
+    <SwipeRow start={swipe.start} end={swipe.end} className="rounded-xl">
     <div className={cn('group flex items-start gap-3 rounded-xl px-3 transition-colors hover:bg-surface-2', compact ? 'py-2' : 'py-2.5')}>
       <div className="pt-0.5">
         <TaskCheckbox task={task} onToggle={() => a.toggle(task)} />
@@ -165,5 +170,6 @@ export function TaskItem({
         </Button>
       </div>
     </div>
+    </SwipeRow>
   )
 }

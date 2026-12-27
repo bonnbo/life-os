@@ -231,3 +231,8 @@ button:not(:disabled):active { transition-duration: 80ms; }
 .notebook-body hr { border: 0; border-top: 1px solid var(--border); margin: 1.2em 0; }
 .notebook-body mark { background: #f6dfa4; color: inherit; border-radius: 3px; padding: 0 2px; }
 .dark .notebook-body mark { background: #6b5a24; }
+
+/* ---------- privacy: hide amounts ---------- */
+.money { transition: filter 0.25s ease; }
+.hide-money .money { filter: blur(7px); user-select: none; }
+.hide-money .money:hover { filter: blur(7px); }

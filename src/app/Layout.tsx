@@ -21,6 +21,8 @@ import {
   Target,
   Wallet,
   X,
+  Eye,
+  EyeOff,
 } from 'lucide-react'
 import { NAV } from './nav'
 import { GlobalSearch } from './GlobalSearch'
@@ -36,6 +38,9 @@ import { updateSettings } from '@/services/settings'
 import { formatDate } from '@/lib/date'
 import { cn, errorMessage } from '@/lib/utils'
 import { syncNow, useSync } from '@/sync/sync'
+import { QuickMoneyFab } from '@/features/money/QuickMoneySheet'
+import { useHideMoney } from '@/lib/privacy'
+import { agoText } from '@/lib/date'
 
 function Brand() {
   return (
@@ -125,22 +130,40 @@ function TopNav() {
 function SyncButton() {
   const sync = useSync()
   const toast = useToast()
+  const { minute } = useApp() // re-render every minute so "x นาทีก่อน" stays fresh
+  void minute
   if (!sync.enabled) return null
   const warn = sync.status === 'needs-auth' || sync.status === 'error'
+  const ago = agoText(sync.lastSyncAt)
+  const short = sync.status === 'syncing' ? 'กำลังซิงค์…' : sync.status === 'needs-auth' ? 'แตะเพื่อต่ออายุ' : sync.status === 'error' ? 'ซิงค์ไม่สำเร็จ' : `ซิงค์แล้ว ${ago}`
   const label =
-    sync.status === 'syncing' ? 'กำลังซิงค์…' : sync.status === 'needs-auth' ? 'แตะเพื่อต่ออายุการซิงค์' : sync.status === 'error' ? `ซิงค์ไม่สำเร็จ: ${sync.error ?? ''}` : 'ซิงค์ Google Drive แล้ว (แตะเพื่อซิงค์)'
+    sync.status === 'syncing' ? 'กำลังซิงค์…' : sync.status === 'needs-auth' ? 'แตะเพื่อต่ออายุการซิงค์' : sync.status === 'error' ? `ซิงค์ไม่สำเร็จ: ${sync.error ?? ''}` : `ซิงค์ Google Drive แล้ว ${ago} (แตะเพื่อซิงค์อีกครั้ง)`
   const Icon = sync.status === 'syncing' ? RefreshCw : warn ? CloudAlert : Cloud
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      className="relative"
+    <button
+      type="button"
+      className={cn(
+        'relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs text-muted transition-colors hover:bg-surface-2 hover:text-fg active:scale-95',
+        warn && 'text-warning',
+      )}
       aria-label={label}
       title={label}
       onClick={() => syncNow({ force: true }).then(() => toast.success('ซิงค์แล้ว'), (e) => toast.error(errorMessage(e)))}
     >
-      <Icon className={cn('h-4 w-4', sync.status === 'syncing' && 'animate-spin', warn && 'text-warning')} />
-      {warn && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-warning" />}
+      <Icon className={cn('h-4 w-4 shrink-0', sync.status === 'syncing' && 'animate-spin')} />
+      <span className="hidden whitespace-nowrap sm:inline">{short}</span>
+      <span className="whitespace-nowrap text-[10px] sm:hidden">{sync.status === 'idle' ? ago.replace(' นาทีก่อน', ' น.').replace(' ชม.ก่อน', ' ชม.') : warn ? '!' : ''}</span>
+      {warn && <span className="absolute right-1 top-1.5 h-2 w-2 rounded-full bg-warning" />}
+    </button>
+  )
+}
+
+function HideMoneyToggle() {
+  const [hidden, setHidden] = useHideMoney()
+  const label = hidden ? 'แสดงยอดเงิน' : 'ซ่อนยอดเงิน'
+  return (
+    <Button variant="ghost" size="icon" onClick={() => setHidden(!hidden)} aria-label={label} title={label} aria-pressed={hidden}>
+      {hidden ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
     </Button>
   )
 }
@@ -364,6 +387,7 @@ export function Layout() {
             <div className="ml-auto flex items-center gap-1">
               <span className="mr-2 hidden text-xs text-muted 2xl:inline">{formatDate(today, 'long')}</span>
               <SyncButton />
+              <HideMoneyToggle />
               <ThemeToggle />
               <NotificationCenter />
               <QuickAdd />
@@ -405,6 +429,7 @@ export function Layout() {
       </nav>
 
       <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <QuickMoneyFab />
       <UpdateBanner />
     </div>
   )

@@ -3,7 +3,7 @@ import { db } from '@/db/db'
 import { useConfirm, useToast } from '@/components/feedback'
 import { useApp } from '@/app/AppProvider'
 import { fmtBaht, limitViolations, monthOf } from '@/lib/money'
-import { addExpense, categoryUsage, DuplicateSlipError, updateExpense, type ExpenseInput, type SaveResult } from '@/services/money'
+import { addExpense, categoryUsage, deleteExpense, DuplicateSlipError, updateExpense, type ExpenseInput, type SaveResult } from '@/services/money'
 import { notificationPermission, showDeviceNotification } from '@/features/notifications/deviceReminders'
 
 /**
@@ -43,6 +43,12 @@ export function useSaveExpense() {
           }
         }
         const r = editingId ? await updateExpense(editingId, input) : await addExpense(input)
+        const undo = editingId
+          ? undefined
+          : {
+              label: 'เลิกทำ',
+              onClick: () => void deleteExpense(r.expense.id).then(() => toast.info('ยกเลิกรายการแล้ว'), toast.error),
+            }
         if (r.alert) {
           const pct = Math.round((r.alert.spent / r.alert.budget) * 100)
           const msg =
@@ -50,12 +56,12 @@ export function useSaveExpense() {
               ? `⚠️ ${r.alert.category.name} เกินงบแล้ว: ${fmtBaht(r.alert.spent)} / ${fmtBaht(r.alert.budget)} บาท`
               : `${r.alert.category.name} ใช้ไป ${pct}% ของงบแล้ว (${fmtBaht(r.alert.spent)} / ${fmtBaht(r.alert.budget)})`
           if (r.alert.kind === 'over') toast.error(msg)
-          else toast.info(msg)
+          else toast.info(msg, undo)
           if (settings.deviceNotifications.enabled && notificationPermission() === 'granted') {
             showDeviceNotification({ id: `budget:${r.alert.category.id}:${monthOf(r.expense.paidAt)}:${r.alert.kind}`, title: r.alert.kind === 'over' ? 'เกินงบแล้ว' : 'ใกล้เต็มงบ', body: msg, url: './#/money' }).catch(() => undefined)
           }
         } else {
-          toast.success(editingId ? 'บันทึกการแก้ไขแล้ว' : `บันทึก ${fmtBaht(r.expense.amount)} บาทแล้ว`)
+          toast.success(editingId ? 'บันทึกการแก้ไขแล้ว' : `บันทึก ${r.expense.merchant ? `${r.expense.merchant} ` : ''}${fmtBaht(r.expense.amount)} บาทแล้ว`, undo)
         }
         return r
       } catch (e) {

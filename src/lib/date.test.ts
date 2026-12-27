@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, addMonths, dateInZone, dayOfWeek, diffDays, eachDay, endOfMonth, isLocalDate, startOfWeek } from './date'
+import { addDays, addMonths, dateInZone, dayOfWeek, diffDays, eachDay, endOfMonth, isLocalDate, startOfWeek, agoText } from './date'
 
 describe('date helpers', () => {
   it('validates LocalDate strings', () => {
@@ -34,5 +34,16 @@ describe('date helpers', () => {
 
   it('enumerates inclusive ranges', () => {
     expect(eachDay('2026-12-30', '2027-01-02')).toEqual(['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'])
+  })
+})
+
+describe('agoText', () => {
+  const now = Date.parse('2026-12-27T10:00:00Z')
+  it('reads like a person', () => {
+    expect(agoText(null, now)).toBe('ยังไม่เคยซิงค์')
+    expect(agoText('2026-12-27T09:59:40Z', now)).toBe('เมื่อกี้')
+    expect(agoText('2026-12-27T09:58:00Z', now)).toBe('2 นาทีก่อน')
+    expect(agoText('2026-12-27T07:00:00Z', now)).toBe('3 ชม.ก่อน')
+    expect(agoText('2026-12-26T08:00:00Z', now)).toBe('เมื่อวาน')
   })
 })
