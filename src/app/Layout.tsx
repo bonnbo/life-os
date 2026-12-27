@@ -385,7 +385,9 @@ export function Layout() {
               <kbd className="ml-auto hidden rounded border border-border px-1.5 text-[10px] sm:inline xl:hidden">Ctrl K</kbd>
             </button>
             <div className="ml-auto flex items-center gap-1">
-              <span className="mr-2 hidden text-xs text-muted 2xl:inline">{formatDate(today, 'long')}</span>
+              <span className="mr-2 hidden shrink-0 whitespace-nowrap text-xs text-muted min-[1760px]:inline" title={formatDate(today, 'long')}>
+                {formatDate(today, 'weekday')} {formatDate(today, 'short')}
+              </span>
               <SyncButton />
               <HideMoneyToggle />
               <ThemeToggle />
