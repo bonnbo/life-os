@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronLeft, ChevronRight, Smile } from 'lucide-react'
 import { db } from '@/db/db'
@@ -40,6 +41,9 @@ export function MoodCalendarWidget() {
             <button className="grid h-7 w-7 place-items-center rounded-full hover:bg-surface-2" onClick={() => setMonth(addMonths(month, 1))} aria-label="เดือนถัดไป">
               <ChevronRight className="h-4 w-4" />
             </button>
+            <Link to="/mood" className="ml-1 rounded-full px-2 py-1 text-xs text-muted hover:bg-surface-2 hover:text-fg">
+              เปิดเต็ม →
+            </Link>
           </span>
         }
       />

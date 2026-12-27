@@ -176,7 +176,12 @@ function Hero({ date, today, progress, log }: { date: LocalDate; today: LocalDat
           {mood && <p className="mt-4 inline-flex rounded-full bg-surface/70 px-3 py-1 text-xs text-fg-2 ring-1 ring-border/60 backdrop-blur">{mood}</p>}
           {date <= today && (
             <div className="mt-5">
-              <p className="mb-2 text-xs font-medium text-muted">{isToday ? 'วันนี้รู้สึกยังไง?' : 'วันนั้นรู้สึกยังไง?'}</p>
+              <p className="mb-2 flex items-center gap-2 text-xs font-medium text-muted">
+                {isToday ? 'วันนี้รู้สึกยังไง?' : 'วันนั้นรู้สึกยังไง?'}
+                <Link to="/mood" className="rounded-full px-2 py-0.5 font-normal hover:bg-surface-2 hover:text-fg">
+                  ดูปฏิทินอารมณ์ →
+                </Link>
+              </p>
               <MoodPicker key={date} date={date} mood={log?.mood} note={log?.moodNote} />
             </div>
           )}
