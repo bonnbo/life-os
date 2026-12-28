@@ -7,6 +7,7 @@ import {
   ChevronDown,
   Cloud,
   CloudAlert,
+  CloudOff,
   HeartPulse,
   Lightbulb,
   ListTodo,
@@ -132,7 +133,20 @@ function SyncButton() {
   const toast = useToast()
   const { minute } = useApp() // re-render every minute so "x นาทีก่อน" stays fresh
   void minute
-  if (!sync.enabled) return null
+  const navigate = useNavigate()
+  if (!sync.enabled)
+    return (
+      <button
+        type="button"
+        onClick={() => navigate('/settings#sync')}
+        className="relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs text-muted transition-colors hover:bg-surface-2 hover:text-fg active:scale-95"
+        aria-label="ยังไม่ได้ซิงค์ Google Drive บนเครื่องนี้ – แตะเพื่อเชื่อม"
+        title="ยังไม่ได้ซิงค์ Google Drive บนเครื่องนี้ – แตะเพื่อเชื่อม"
+      >
+        <CloudOff className="h-4 w-4 shrink-0" />
+        <span className="hidden whitespace-nowrap sm:inline">ยังไม่ได้ซิงค์</span>
+      </button>
+    )
   const warn = sync.status === 'needs-auth' || sync.status === 'error'
   const ago = agoText(sync.lastSyncAt)
   const short = sync.status === 'syncing' ? 'กำลังซิงค์…' : sync.status === 'needs-auth' ? 'แตะเพื่อต่ออายุ' : sync.status === 'error' ? 'ซิงค์ไม่สำเร็จ' : `ซิงค์แล้ว ${ago}`
