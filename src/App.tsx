@@ -20,6 +20,8 @@ const PlannerPage = lazy(() => import('@/features/tasks/PlannerPage').then((m) =
 const HabitsPage = lazy(() => import('@/features/habits/HabitsPage').then((m) => ({ default: m.HabitsPage })))
 const GoalsPage = lazy(() => import('@/features/goals/GoalsPage').then((m) => ({ default: m.GoalsPage })))
 const MoodPage = lazy(() => import('@/features/mood/MoodPage').then((m) => ({ default: m.MoodPage })))
+const GardenPage = lazy(() => import('@/features/garden/GardenPage').then((m) => ({ default: m.GardenPage })))
+const WheelPage = lazy(() => import('@/features/wheel/WheelPage').then((m) => ({ default: m.WheelPage })))
 const HealthPage = lazy(() => import('@/features/health/HealthPage').then((m) => ({ default: m.HealthPage })))
 const BrainPage = lazy(() => import('@/features/notes/BrainPage').then((m) => ({ default: m.BrainPage })))
 const ReviewPage = lazy(() => import('@/features/review/ReviewPage').then((m) => ({ default: m.ReviewPage })))
@@ -62,6 +64,8 @@ export default function App() {
                   <Route path="habits" element={<Page label="Habits"><HabitsPage /></Page>} />
                   <Route path="goals" element={<Page label="Goals"><GoalsPage /></Page>} />
                   <Route path="mood" element={<Page label="Mood Diary"><MoodPage /></Page>} />
+                  <Route path="garden" element={<Page label="My Garden"><GardenPage /></Page>} />
+                  <Route path="wheel" element={<Page label="Life Wheel"><WheelPage /></Page>} />
                   <Route path="health" element={<Page label="Health"><HealthPage /></Page>} />
                   <Route path="brain" element={<Page label="Second Brain"><BrainPage /></Page>} />
                   <Route path="review" element={<Page label="Weekly Review"><ReviewPage /></Page>} />

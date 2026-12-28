@@ -236,3 +236,25 @@ button:not(:disabled):active { transition-duration: 80ms; }
 .money { transition: filter 0.25s ease; }
 .hide-money .money { filter: blur(7px); user-select: none; }
 .hide-money .money:hover { filter: blur(7px); }
+
+/* water glass */
+@keyframes water-wave { from { transform: translateX(0); } to { transform: translateX(50px); } }
+@keyframes bubble { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: .7; } 100% { transform: translateY(-40px); opacity: 0; } }
+.water-wave { animation: water-wave 3s linear infinite; }
+.bubble { animation: bubble 3.2s ease-in infinite; }
+@media (prefers-reduced-motion: reduce) { .water-wave, .bubble { animation: none; } }
+
+/* garden */
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px) rotate(-1deg); } }
+@keyframes flutter { 0%, 100% { transform: translate(0, 0) rotate(-4deg); } 25% { transform: translate(6px, -5px) rotate(4deg); } 50% { transform: translate(2px, -9px) rotate(-2deg); } 75% { transform: translate(-5px, -4px) rotate(5deg); } }
+@keyframes twinkle { 0%, 100% { opacity: .9; } 50% { opacity: .25; } }
+@keyframes drift { from { transform: translateX(-8cqw); } to { transform: translateX(8cqw); } }
+@keyframes spark { 0%, 100% { transform: translate(0, 0); opacity: .2; } 50% { transform: translate(6px, -10px); opacity: 1; } }
+.garden-item { transform-origin: 50% 100%; animation-duration: 4s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+.garden-item.bob { animation-name: bob; }
+.garden-item.flutter { animation-name: flutter; animation-duration: 6s; }
+.garden-item { transition: filter 1s; }
+.twinkle { animation: twinkle 3s ease-in-out infinite; }
+.drift { animation: drift 30s ease-in-out infinite alternate; }
+.spark { animation: spark 3.5s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .garden-item, .twinkle, .drift, .spark { animation: none; } }

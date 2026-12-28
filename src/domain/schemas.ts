@@ -42,6 +42,8 @@ export const TaskSchema = z
     seriesId: z.string().nullable().default(null),
     /** The occurrence date this instance was generated for (stays put if the task is moved). */
     seriesDate: localDate.nullable().default(null),
+    /** Pinned as one of the day's "top 3". */
+    top: z.boolean().default(false),
   })
   .superRefine((t, ctx) => {
     if (t.endTime && !t.startTime) {
@@ -271,6 +273,30 @@ export const DASHBOARD_WIDGETS = [
 ] as const
 export type DashboardWidgetId = (typeof DASHBOARD_WIDGETS)[number]
 
+export const WHEEL_DEFAULT_AREAS = [
+  { id: 'work', label: 'งาน', icon: '💼', color: '#6b9ac4' },
+  { id: 'money', label: 'การเงิน', icon: '💰', color: '#e0a92e' },
+  { id: 'health', label: 'สุขภาพ', icon: '💪', color: '#7fae86' },
+  { id: 'family', label: 'ครอบครัว', icon: '🏠', color: '#ef8a3c' },
+  { id: 'love', label: 'ความสัมพันธ์', icon: '❤️', color: '#e89aa0' },
+  { id: 'growth', label: 'การเรียนรู้', icon: '📚', color: '#8b7cf6' },
+  { id: 'fun', label: 'พักผ่อน/สนุก', icon: '🎉', color: '#f2c14e' },
+  { id: 'mind', label: 'จิตใจ', icon: '🧘', color: '#5fb3b3' },
+]
+const wheelScores = z.record(z.string(), z.number().min(0).max(10))
+export const LifeWheelSchema = z
+  .object({
+    areas: z
+      .array(z.object({ id: z.string().min(1).max(30), label: z.string().trim().min(1).max(30), icon: z.string().max(8), color: z.string().regex(/^#[0-9a-fA-F]{6}$/) }))
+      .min(3)
+      .max(12)
+      .default(WHEEL_DEFAULT_AREAS),
+    scores: wheelScores.default({}),
+    history: z.array(z.object({ date: localDate, scores: wheelScores })).max(36).default([]),
+  })
+  .default({ areas: WHEEL_DEFAULT_AREAS, scores: {}, history: [] })
+export type LifeWheel = z.infer<typeof LifeWheelSchema>
+
 export const SettingsSchema = z.object({
   id: z.literal('app'),
   userName: z.string().trim().max(40).default(''),
@@ -294,6 +320,8 @@ export const SettingsSchema = z.object({
       healthReminder: time.nullable().default('21:00'),
     })
     .default({ enabled: false, taskLeadMinutes: 10, morningBriefing: '08:00', habitReminder: '20:00', healthReminder: '21:00' }),
+  /** Life wheel: how each area of life feels (0–10) + saved snapshots. */
+  lifeWheel: LifeWheelSchema,
   updatedAt: iso.optional(),
 })
 export type Settings = z.infer<typeof SettingsSchema>

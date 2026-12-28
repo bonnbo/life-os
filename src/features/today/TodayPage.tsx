@@ -1,9 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowRight, ChevronLeft, ChevronRight, Droplet } from 'lucide-react'
+import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import { db } from '@/db/db'
-import type { Habit, HealthLog, Task } from '@/domain/schemas'
+import type { HealthLog, Task } from '@/domain/schemas'
 import { useApp } from '@/app/AppProvider'
 import { useDialogs } from '@/app/DialogProvider'
 import { useToast } from '@/components/feedback'
@@ -12,13 +12,15 @@ import { lift, Panel, softCard, SoftBar, STONE, Tick } from '@/components/ui/sof
 import { useTaskActions } from '@/features/tasks/TaskItem'
 import { useTaskSwipe } from '@/features/tasks/useTaskSwipe'
 import { SwipeRow } from '@/components/ui/SwipeRow'
-import { habitCount, isHabitDone, isHabitScheduled, logIndex, isHealthCheckedIn } from '@/lib/analytics'
+import { logIndex, isHealthCheckedIn } from '@/lib/analytics'
 import { addDays, eachDay, formatDate, nowTime, startOfWeek, weekdayLong, type LocalDate } from '@/lib/date'
 import { celebrate } from '@/lib/celebrate'
 import { MoodPicker } from '@/features/mood/MoodPicker'
+import { HabitTiles } from '@/features/habits/HabitTiles'
+import { GardenMini } from '@/features/garden/GardenMini'
+import { TopThree } from './TopThree'
 import { useCountUp } from '@/lib/useCountUp'
 import { cn } from '@/lib/utils'
-import { checkInHabit } from '@/services/habits'
 import { areaCards, dayProgress, selfCareStats, type AreaCardData, type DayProgress } from './todayStats'
 
 export function TodayPage() {
@@ -85,12 +87,16 @@ export function TodayPage() {
       <div className="animate-rise" style={{ '--i': 1 } as React.CSSProperties}>
         <WeekStrip days={weekDays} selected={selected} today={today} onSelect={setSelected} progressOf={progressOf} />
       </div>
+      <div className="animate-rise grid gap-4 lg:grid-cols-[1.4fr_1fr]" style={{ '--i': 2 } as React.CSSProperties}>
+        <TopThree tasks={dayTasks} date={selected} isToday={selected === today} />
+        <GardenMini today={today} />
+      </div>
       <div className="animate-rise" style={{ '--i': 2 } as React.CSSProperties}>
         <CategoryCards cards={cards} date={selected} />
       </div>
       <div className="animate-rise grid gap-4 lg:grid-cols-[1.25fr_1fr_0.9fr]" style={{ '--i': 3 } as React.CSSProperties}>
         <Schedule tasks={dayTasks} date={selected} />
-        <Trackers habits={data.habits} idx={idx} date={selected} />
+        <HabitTiles habits={data.habits} date={selected} />
         <div className="space-y-4">
           <ComingUp tasks={data.tasks} from={selected} />
           <Reminders tasks={data.undated} />
@@ -447,51 +453,6 @@ function ScheduleRow({ task: t, actions }: { task: Task; actions: ReturnType<typ
         </div>
       </SwipeRow>
     </li>
-  )
-}
-
-function Trackers({ habits, idx, date }: { habits: Habit[]; idx: Map<string, number>; date: LocalDate }) {
-  const dialogs = useDialogs()
-  const toast = useToast()
-  const todays = habits.filter((h) => isHabitScheduled(h, date))
-  const single = todays.filter((h) => h.target <= 1)
-  const multi = todays.filter((h) => h.target > 1)
-  const done = todays.filter((h) => isHabitDone(h, idx, date)).length
-  const check = (h: Habit) => checkInHabit(h, date).catch(toast.error)
-  return (
-    <Panel title="Trackers" count={`${done}/${todays.length}`} onAdd={() => dialogs.openHabit()}>
-      {todays.length === 0 && <p className="py-6 text-center text-sm text-muted">ยังไม่มีนิสัยสำหรับวันนี้</p>}
-      <ul className="space-y-1">
-        {single.map((h) => (
-          <li key={h.id} className="flex items-center gap-3 rounded-xl px-1 py-2 hover:bg-surface-2/60">
-            <Tick done={isHabitDone(h, idx, date)} onClick={() => check(h)} label={h.name} />
-            <span className="text-sm">
-              {h.icon} {h.name}
-            </span>
-          </li>
-        ))}
-      </ul>
-      {multi.map((h) => {
-        const n = habitCount(idx, h.id, date)
-        return (
-          <div key={h.id} className="mt-3 border-t border-border/70 pt-3">
-            <div className="flex items-center justify-between text-sm">
-              <span>
-                {h.icon} {h.name}
-              </span>
-              <span className="text-xs text-muted">
-                {n} / {h.target} {h.unit}
-              </span>
-            </div>
-            <button className="mt-2 flex flex-wrap gap-1" onClick={() => check(h)} aria-label={`เช็กอิน ${h.name}`}>
-              {Array.from({ length: Math.min(h.target, 12) }, (_, i) => (
-                <Droplet key={i} className={cn('h-5 w-5 transition-colors', i < n ? 'fill-[#7fb3d9] text-[#7fb3d9]' : 'text-border-strong')} />
-              ))}
-            </button>
-          </div>
-        )
-      })}
-    </Panel>
   )
 }
 

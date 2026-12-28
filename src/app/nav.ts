@@ -1,4 +1,4 @@
-import { BookOpen, Brain, Briefcase, CalendarDays, Dumbbell, ShoppingBasket, Sparkles, Sun, CalendarCheck, HeartPulse, LayoutDashboard, ListTodo, Repeat, Settings, Smile, Target, Wallet, type LucideIcon } from 'lucide-react'
+import { BookOpen, Brain, Briefcase, CalendarDays, Dumbbell, ShoppingBasket, Sparkles, Sun, CalendarCheck, HeartPulse, LayoutDashboard, ListTodo, Repeat, Settings, Smile, Sprout, Target, Disc3, Wallet, type LucideIcon } from 'lucide-react'
 
 export interface NavItem {
   to: string
@@ -26,6 +26,8 @@ export const NAV: NavItem[] = [
   { to: '/habits', label: 'Habit Tracker', short: 'นิสัย', icon: Repeat, keywords: 'habit นิสัย streak', mobile: true },
   { to: '/dashboard', label: 'Life Dashboard', short: 'ภาพรวม', icon: LayoutDashboard, keywords: 'dashboard ภาพรวม' },
   { to: '/goals', label: 'Life Goals', short: 'เป้าหมาย', icon: Target, keywords: 'goal เป้าหมาย milestone' },
+  { to: '/garden', label: 'My Garden', short: 'สวน', icon: Sprout, keywords: 'garden สวน level เลเวล xp เกม game ต้นไม้' },
+  { to: '/wheel', label: 'Life Wheel', short: 'วงล้อ', icon: Disc3, keywords: 'life wheel วงล้อชีวิต สมดุล balance คะแนน ด้านต่าง ๆ' },
   { to: '/mood', label: 'Mood Diary', short: 'อารมณ์', icon: Smile, keywords: 'mood อารมณ์ ความรู้สึก feeling diary ไดอารี่ emoji' },
   { to: '/health', label: 'Health & Brain', short: 'สุขภาพ', icon: HeartPulse, keywords: 'health สุขภาพ นอน sleep energy พลังงาน' },
   { to: '/brain', label: 'Second Brain', short: 'โน้ต', icon: Brain, keywords: 'note โน้ต idea ไอเดีย ความรู้ knowledge' },
